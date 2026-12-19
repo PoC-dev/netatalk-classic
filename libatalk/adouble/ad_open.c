@@ -514,7 +514,7 @@ static int ad_convert(struct adouble *ad, const char *path)
    read in the entries
 */
 static void parse_entries(struct adouble *ad, char *buf,
-			  u_int16_t nentries)
+			  u_int16_t nentries, size_t valid_data_len)
 {
 	u_int32_t eid, len, off;
 	int warning = 0;
@@ -531,8 +531,12 @@ static void parse_entries(struct adouble *ad, char *buf,
 		len = ntohl(len);
 		buf += sizeof(len);
 
+		/* Entries must lie within the data actually read from disk
+		 * (valid_data_len), not merely within the buffer, otherwise
+		 * we would trust stale buffer contents. The resource fork
+		 * entry may extend past the header, as it is stored last. */
 		if (eid && eid < ADEID_MAX && off < sizeof(ad->ad_data) &&
-		    (off + len <= sizeof(ad->ad_data)
+		    ((off <= valid_data_len && len <= valid_data_len - off)
 		     || eid == ADEID_RFORK)) {
 			ad->ad_eid[eid].ade_off = off;
 			ad->ad_eid[eid].ade_len = len;
@@ -637,7 +641,7 @@ static int ad_header_read(struct adouble *ad, struct stat *hst)
 	/* figure out all of the entry offsets and lengths. if we aren't
 	 * able to read a resource fork entry, bail. */
 	nentries = len / AD_ENTRY_LEN;
-	parse_entries(ad, buf, nentries);
+	parse_entries(ad, buf, nentries, header_len);
 	if (!ad_getentryoff(ad, ADEID_RFORK)
 	    || (ad_getentryoff(ad, ADEID_RFORK) > sizeof(ad->ad_data))
 	    ) {

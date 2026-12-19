@@ -97,6 +97,11 @@ static int copyapplfile(int sfd, int dfd, char *mpath, u_short mplen)
 		p = buf + sizeof(appltag);
 		memcpy(&len, p, sizeof(len));
 		len = ntohs(len);
+		if (len > MAXPATHLEN - (sizeof(appltag) + sizeof(len))) {
+			errno = EINVAL;
+			cc = -1;
+			break;
+		}
 		p += sizeof(len);
 		if ((cc = read(sa.sdt_fd, p, len)) < len) {
 			break;
@@ -374,6 +379,10 @@ int afp_getappl(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 		memcpy(&len, p, sizeof(len));
 		len = ntohs(len);
 		p += sizeof(u_short);
+		if (len > AFPOBJ_TMPSIZ - (p - buf)) {
+			*rbuflen = 0;
+			return (AFPERR_NOITEM);
+		}
 		if ((cc = read(sa.sdt_fd, p, len)) < len) {
 			break;
 		}
