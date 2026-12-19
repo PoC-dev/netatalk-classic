@@ -36,9 +36,6 @@ struct printer {
 	char		*pu_cmd;
     } p_un;
     ATP			p_atp;
-#ifdef HAVE_CUPS
-    char 		*p_cupsoptions;
-#endif
     struct printer	*p_next;
 };
 #define p_cmd		p_un.pu_cmd
@@ -62,9 +59,6 @@ struct printer {
 #define P_AUTH		(1<<5)
 #define P_AUTH_PSSP	(1<<6)
 #define P_AUTH_CAP	(1<<7)
-#define P_CUPS		(1<<8)
-#define P_CUPS_PPD	(1<<9)
-#define P_CUPS_AUTOADDED (1<<10)
 #define P_FOOMATIC_HACK (1<<11)
 
 extern struct printer	*printer;

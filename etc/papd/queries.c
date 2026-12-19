@@ -41,10 +41,8 @@ int cq_font(struct papfile *, struct papfile *);
 int cq_feature(struct papfile *, struct papfile *);
 int cq_printer(struct papfile *, struct papfile *);
 int cq_rmjob(struct papfile *, struct papfile *);
-#ifndef HAVE_CUPS
 int cq_listq(struct papfile *, struct papfile *);
 int cq_rbilogin(struct papfile *, struct papfile *);
-#endif				/* HAVE_CUPS */
 
 
 
@@ -528,7 +526,6 @@ int cq_printer(struct papfile *in, struct papfile *out)
 	}
 }
 
-#ifndef HAVE_CUPS
 
 static const char *rmjobfailed = "Failed\n";
 static const char *rmjobok = "Ok\n";
@@ -600,7 +597,6 @@ int cq_listq(struct papfile *in, struct papfile *out)
 	CONSUME(in, linelength + crlflength);
 	return (CH_DONE);
 }
-#endif				/* HAVE_CUPS */
 
 
 /*
@@ -695,10 +691,8 @@ int cq_rbilogin(struct papfile *in, struct papfile *out)
  * "Begin"/"End" general queries have to be last.
  */
 struct papd_comment queries[] = {
-#ifndef HAVE_CUPS
 	{ "%UMICHListQueue", NULL, cq_listq, C_FULL },
 	{ "%UMICHDeleteJob", NULL, cq_rmjob, 0 },
-#endif				/* HAVE_CUPS */
 	{ "%%?BeginQuery: RBILogin ", "%%?EndQuery", cq_rbilogin, 0 },
 	{ "%%?BeginQuery", "%%?EndQuery", cq_query, 0 },
 	{ "%%?BeginFeatureQuery", "%%?EndFeatureQuery", cq_feature, 0 },

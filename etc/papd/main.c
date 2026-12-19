@@ -54,7 +54,6 @@
 #include "printcap.h"
 #include "session.h"
 #include "uam_auth.h"
-#include "print_cups.h"
 
 
 #define PIPED_STATUS	"status: print spooler processing job"
@@ -108,14 +107,6 @@ static void die(int n)
 			LOG(log_info, logtype_papd, "unregister %s:%s@%s",
 			    pr->p_name, pr->p_type, pr->p_zone);
 		}
-#ifdef HAVE_CUPS
-		if (pr->p_flags & P_SPOOLED && pr->p_flags & P_CUPS_PPD) {
-			LOG(log_info, logtype_papd,
-			    "Deleting CUPS temp PPD file for %s (%s)",
-			    pr->p_name, pr->p_ppdfile);
-			unlink(pr->p_ppdfile);
-		}
-#endif				/* HAVE_CUPS */
 
 	}
 	papd_exit(n);
@@ -261,10 +252,6 @@ int main(int ac, char **av)
 		     logoption_perror : 0, logfacility_lpr);
 
 	LOG(log_info, logtype_papd, "restart (%s)", version);
-#ifdef HAVE_CUPS
-	LOG(log_info, logtype_papd, "CUPS support enabled (%s)",
-	    CUPS_API_VERSION);
-#endif
 
 	getprinters(conffile);
 
@@ -274,14 +261,12 @@ int main(int ac, char **av)
 			    "printcap problem: %s", pr->p_printer);
 		}
 
-		if (!(pr->p_flags & P_CUPS)) {
-			if ((size_t) -1 !=
-			    convert_string_allocate(CH_UNIX, CH_MAC,
-						    pr->p_name, -1,
-						    &atname)) {
-				pr->p_u_name = pr->p_name;
-				pr->p_name = atname;
-			}
+		if ((size_t) -1 !=
+		    convert_string_allocate(CH_UNIX, CH_MAC,
+					    pr->p_name, -1,
+					    &atname)) {
+			pr->p_u_name = pr->p_name;
+			pr->p_name = atname;
 		}
 
 		if ((pr->p_atp =
@@ -401,27 +386,6 @@ int main(int ac, char **av)
 						err = 1;
 					}
 
-#ifdef HAVE_CUPS
-					/*
-					 * If cups is not accepting jobs, we return
-					 * 0xffff to indicate we're busy
-					 */
-					if (debug)
-						LOG(log_debug9,
-						    logtype_papd,
-						    "CUPS: PAP_OPEN");
-
-					if ((pr->p_flags & P_SPOOLED)
-					    && (cups_get_printer_status(pr)
-						== 0)) {
-						LOG(log_error,
-						    logtype_papd,
-						    "CUPS_PAP_OPEN: %s is not accepting jobs",
-						    pr->p_printer);
-						rbuf[2] = rbuf[3] = 0xff;
-						err = 1;
-					}
-#endif				/* HAVE_CUPS */
 
 					/*
 					 * If this fails, we've run out of sockets. Rather than
@@ -483,7 +447,6 @@ int main(int ac, char **av)
 					case 0:	/* child */
 						printer = pr;
 
-#ifndef HAVE_CUPS
 						if ((printer->
 						     p_flags & P_SPOOLED)
 						    && chdir(printer->
@@ -498,21 +461,6 @@ int main(int ac, char **av)
 							    (errno));
 							exit(1);
 						}
-#else
-						if ((printer->
-						     p_flags & P_SPOOLED)
-						    && chdir(SPOOLDIR) <
-						    0) {
-							LOG(log_error,
-							    logtype_papd,
-							    "chdir %s: %s",
-							    SPOOLDIR,
-							    strerror
-							    (errno));
-							exit(1);
-						}
-
-#endif
 
 						sv.sa_handler = SIG_DFL;
 						sigemptyset(&sv.sa_mask);
@@ -630,18 +578,6 @@ int main(int ac, char **av)
 int getstatus(struct printer *pr, char *buf)
 {
 
-#ifdef HAVE_CUPS
-	if (pr->p_flags & P_PIPED) {
-		*buf = strlen(cannedstatus);
-		strncpy(&buf[1], cannedstatus, *buf);
-		return (*buf + 1);
-	} else {
-		cups_get_printer_status(pr);
-		*buf = strlen(pr->p_status);
-		strncpy(&buf[1], pr->p_status, *buf);
-		return (*buf + 1);
-	}
-#else
 
 	char path[MAXPATHLEN];
 	int fd = -1, rc;
@@ -667,7 +603,6 @@ int getstatus(struct printer *pr, char *buf)
 		*buf = rc;
 		return (rc + 1);
 	}
-#endif				/* HAVE_CUPS */
 }
 
 char *pgetstr(char *id, char **area);
@@ -830,14 +765,6 @@ static void getprinters(char *cf)
 		else
 			atalk_aton(p, &pr->p_addr);
 
-#ifdef HAVE_CUPS
-		if ((p = pgetstr("co", &a)) != NULL) {
-			pr->p_cupsoptions = strdup(p);
-			LOG(log_error, logtype_papd,
-			    "enabling cups-options for %s: %s", pr->p_name,
-			    pr->p_cupsoptions);
-		}
-#endif
 
 		/* convert line endings for setup sections.
 		   real ugly work around for foomatic deficiencies,
@@ -848,25 +775,8 @@ static void getprinters(char *cf)
 			    "enabling foomatic hack for %s", pr->p_name);
 		}
 
-		if (strncasecmp(pr->p_name, "cupsautoadd", 11) == 0) {
-#ifdef HAVE_CUPS
-			pr = cups_autoadd_printers(pr, printers);
-			printers = pr;
-#else
-			LOG(log_error, logtype_papd,
-			    "cupsautoadd: Cups support not compiled in");
-#endif				/* HAVE_CUPS */
-		} else {
-#ifdef HAVE_CUPS
-			if (cups_check_printer(pr, printers, 1) == 0) {
-				pr->p_next = printers;
-				printers = pr;
-			}
-#else
-			pr->p_next = printers;
-			printers = pr;
-#endif				/* HAVE_CUPS */
-		}
+		pr->p_next = printers;
+		printers = pr;
 	}
 	if (c == 0) {
 		endprent();
@@ -878,42 +788,6 @@ static void getprinters(char *cf)
 int rprintcap(struct printer *pr)
 {
 
-#ifdef HAVE_CUPS
-
-	char *p;
-
-	if (pr->p_flags & P_SPOOLED && !(pr->p_flags & P_CUPS_AUTOADDED)) {	/* Skip check if autoadded */
-		if (cups_printername_ok(pr->p_printer) != 1) {
-			LOG(log_error, logtype_papd,
-			    "No such CUPS printer: '%s'", pr->p_printer);
-			return (-1);
-		}
-	}
-
-	/*
-	 * Check for ppd file, moved here because of cups_autoadd we cannot check at the usual location
-	 */
-
-	if (pr->p_ppdfile == NULL) {
-		if ((p =
-		     (char *) cups_get_printer_ppd(pr->p_printer)) !=
-		    NULL) {
-			if ((pr->p_ppdfile =
-			     (char *) malloc(strlen(p) + 1)) == NULL) {
-				LOG(log_error, logtype_papd, "malloc: %s",
-				    strerror(errno));
-				exit(1);
-			}
-			strcpy(pr->p_ppdfile, p);
-			pr->p_flags |= P_CUPS_PPD;
-			LOG(log_info, logtype_papd,
-			    "PPD File for %s set to %s", pr->p_printer,
-			    pr->p_ppdfile);
-		}
-	}
-
-
-#else
 
 	char buf[1024], area[1024], *a, *p;
 	int c;
@@ -1031,7 +905,6 @@ int rprintcap(struct printer *pr)
 
 		endprent();
 	}
-#endif				/* HAVE_CUPS */
 
 	return (0);
 }

@@ -300,8 +300,6 @@ AC_ARG_WITH(uams-path,
 	]
 )
 
-NETATALK_AC_CUPS
-
 dnl check if we can use attribute unused (gcc only) from ethereal
 AC_MSG_CHECKING(to see if we can add '__attribute__((unused))' to CFLAGS)
 if test x$GCC != x ; then

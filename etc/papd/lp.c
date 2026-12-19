@@ -77,9 +77,6 @@
 #include "file.h"
 #include "lp.h"
 
-#ifdef HAVE_CUPS
-#include  "print_cups.h"
-#endif
 
 
 /* These functions aren't used outside of lp.c */
@@ -376,11 +373,9 @@ void lp_for(char *lpfor)
 static int lp_init(struct papfile *out, struct sockaddr_at *sat)
 {
 	int authenticated = 0;
-#ifndef HAVE_CUPS
 	int fd, n, len;
 	char *cp, buf[BUFSIZ];
 	struct stat st;
-#endif				/* HAVE_CUPS */
 #ifdef ABS_PRINT
 	char cost[22];
 	char balance[22];
@@ -493,7 +488,6 @@ static int lp_init(struct papfile *out, struct sockaddr_at *sat)
 
 	if (printer->p_flags & P_SPOOLED) {
 
-#ifndef HAVE_CUPS
 		/* check if queuing is enabled: mode & 010 on lock file */
 		if (stat(printer->p_lock, &st) < 0) {
 			LOG(log_error, logtype_papd, "lp_init: %s: %s",
@@ -545,15 +539,6 @@ static int lp_init(struct papfile *out, struct sockaddr_at *sat)
 		if (write(fd, buf, strlen(buf)) < 0)
 			LOG(log_error, logtype_papd, "write failed (%s)", strerror(errno));
 		close(fd);
-#else
-
-		if (cups_get_printer_status(printer) == 0) {
-			spoolerror(out, "Queuing is disabled.");
-			return (-1);
-		}
-
-		lp.lp_seq = getpid();
-#endif				/* HAVE CUPS */
 	} else {
 		lp.lp_flags |= LP_PIPE;
 		lp.lp_seq = getpid();
@@ -813,14 +798,12 @@ int lp_cancel(void)
  */
 int lp_print(void)
 {
-#ifndef HAVE_CUPS
 	char buf[MAXPATHLEN];
 	char tfname[MAXPATHLEN];
 	char cfname[MAXPATHLEN];
 	char letter;
 	int fd, n, s;
 	FILE *cfile;
-#endif				/* HAVE_CUPS */
 
 	if ((lp.lp_flags & LP_INIT) == 0 || lp.lp_letter == 'A') {
 		return 0;
@@ -829,7 +812,6 @@ int lp_print(void)
 	lp.lp_flags &= ~LP_JOBPENDING;
 
 	if (printer->p_flags & P_SPOOLED) {
-#ifndef HAVE_CUPS
 		sprintf(tfname, "tfA%03d%s", lp.lp_seq, hostname);
 		if ((fd =
 		     open(tfname, O_WRONLY | O_EXCL | O_CREAT,
@@ -917,37 +899,11 @@ int lp_print(void)
 			    strerror(errno));
 			return 0;
 		}
-#else
-		if (!(lp.lp_job && *lp.lp_job)) {
-			lp.lp_job = strdup("Mac Job");
-		}
-
-		lp_setup_comments(add_charset(cups_get_language()));
-
-		if (lp.lp_person != NULL) {
-			cups_print_job(printer->p_printer, lp.lp_spoolfile,
-				       lp.lp_job, lp.lp_person,
-				       printer->p_cupsoptions);
-		} else if (lp.lp_created_for != NULL) {
-			cups_print_job(printer->p_printer, lp.lp_spoolfile,
-				       lp.lp_job, lp.lp_created_for,
-				       printer->p_cupsoptions);
-		} else {
-			cups_print_job(printer->p_printer, lp.lp_spoolfile,
-				       lp.lp_job, printer->p_operator,
-				       printer->p_cupsoptions);
-		}
-
-		/*LOG(log_info, logtype_papd, "lp_print unlink %s", lp.lp_spoolfile ); */
-		unlink(lp.lp_spoolfile);
-		return 0;
-#endif				/* HAVE_CUPS */
 	}
 	LOG(log_info, logtype_papd, "lp_print queued");
 	return 0;
 }
 
-#ifndef HAVE_CUPS
 int lp_disconn_unix(int fd)
 {
 	return (close(fd));
@@ -1226,4 +1182,3 @@ int lp_queue(struct papfile *out)
 		}
 	}
 }
-#endif				/* HAVE_CUPS */

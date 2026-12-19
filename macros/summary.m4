@@ -43,7 +43,6 @@ AC_DEFUN([AC_NETATALK_CONFIG_SUMMARY], [
 	AC_MSG_RESULT([         clrtxt  ($uams_using_options)])
 	AC_MSG_RESULT([         guest])
 	AC_MSG_RESULT([    Options:])
-	AC_MSG_RESULT([         CUPS support:            $netatalk_cv_use_cups])
 dnl	if test x"$netatalk_cv_linux_sendfile" != x; then
 dnl		AC_MSG_RESULT([         Linux sendfile support:  $netatalk_cv_linux_sendfile])
 dnl	fi
@@ -101,10 +100,5 @@ AC_DEFUN([AC_NETATALK_LIBS_SUMMARY], [
 		AC_MSG_RESULT([    GSSAPI:])
 		AC_MSG_RESULT([        LIBS   = $GSSAPI_LIBS])
 		AC_MSG_RESULT([        CFLAGS = $GSSAPI_CFLAGS])
-	fi
-	if test x"$netatalk_cv_use_cups" = x"yes"; then
-		AC_MSG_RESULT([    CUPS:])
-		AC_MSG_RESULT([        LIBS   = $CUPS_LIBS])
-		AC_MSG_RESULT([        CFLAGS = $CUPS_CFLAGS])
 	fi
 ])

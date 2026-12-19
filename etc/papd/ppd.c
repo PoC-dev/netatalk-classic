@@ -26,11 +26,7 @@ struct ppd_font *ppd_fonts = NULL;
 struct ppd_feature ppd_features[] = {
 	{ "*LanguageLevel", NULL },
 	{ "*PSVersion", NULL },
-#ifdef HAVE_CUPS
-	{ "*FreeVM", "33554432" },
-#else
 	{ "*FreeVM", NULL },
-#endif
 	{ "*Product", NULL },
 	{ "*PCFileName", NULL },
 	{ "*ModelName", NULL },

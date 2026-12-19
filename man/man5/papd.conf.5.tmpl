@@ -45,11 +45,8 @@ Systems using a BSD printing system should make use of a pipe to the printing co
 option (eg\&.
 \fBpr=|/usr/bin/lpr\fR)\&.
 .PP
-When CUPS support is compiled in, then
-\fBcupsautoadd \fR
-as the first entry in papd\&.conf will automagically share all CUPS printers by papd utilizing the PPDs assigned in CUPS (customizable \-\- see below)\&. This can be overwritten for individal printers by subsequently adding individual entries using the CUPS queue name as
-\fBpr \fR
-entry\&. Note: CUPS support is mutually exclusive with System V support described above\&.
+CUPS is not supported directly\&. To print through a CUPS server, use a pipe to its lpr compatibility command, eg\&.
+\fBpr=|/usr/bin/lpr \-Pqueuename\fR\&.
 .PP
 The possible options are colon delimited (\fB:\fR), and lines must be terminated with colons\&. The possible options and flags are:
 .PP
@@ -69,23 +66,6 @@ only\&. The first method requires a valid username, but no password\&. The secon
 \fBau\fR
 .RS 4
 If present, this flag enables authentication for the printer\&. Please note that papd authentication must be built into netatalk for this to take effect\&.
-.RE
-.PP
-\fBco=(CUPS options)\fR
-.RS 4
-The
-\fBco\fR
-option allows options to be passed through to CUPS (eg\&.
-\fBco="protocol=TBCP" \fR
-or
-\fBco="raw"\fR)\&.
-.RE
-.PP
-\fBcupsautoadd[:type][@zone]\fR
-.RS 4
-If used as the first entry in papd\&.conf this will share all CUPS printers via papd\&. type/zone settings as well as other parameters assigned to this special printer share will apply to all CUPS printers\&. Unless the
-\fBpd\fR
-option is set, the CUPS PPDs will be used\&. To overwrite these global settings for individual printers simply add them subsequently to papd\&.conf and assign different settings\&.
 .RE
 .PP
 \fBfo\fR
@@ -110,17 +90,15 @@ Allows specification of Appletalk addresses\&. Usually not needed\&.
 Specifies a particular PPD (printer description file) to associate with the selected printer\&.
 .RE
 .PP
-\fBpr=(lpd/CUPS printer name or pipe command)\fR
+\fBpr=(lpd printer name or pipe command)\fR
 .RS 4
 Sets the
 \fBlpd\fR
-or
-\fBCUPS\fR
-printer that this is spooled to\&.
+printer that this is spooled to, or a command the job is piped to\&.
 .RE
 .SH "EXAMPLES"
 .PP
-Unless CUPS support has been compiled in (which is default from Netatalk 2\&.0 on) one simply defines the lpd queue in question by setting the
+One simply defines the lpd queue in question by setting the
 \fBpr\fR
 parameter to the queue name, in the following example "ps"\&. If no
 \fBpr\fR
@@ -173,33 +151,6 @@ HP 8100:\e
 .RE
 .\}
 .sp
-
-.PP
-Starting with Netatalk 2\&.0 direct CUPS integration is available\&. In this case, defining only a queue name as
-\fBpr\fR
-parameter won\'t invoke the SysV lpd daemon but uses CUPS instead\&. Unless a specific PPD has been assigned using the
-\fBpd\fR
-switch, the PPD configured in CUPS will be used by
-\fBpapd\fR, too\&.
-.PP
-There exists one special share named "cupsautoadd"\&. If this is present as the first entry then all available CUPS queues will be served automagically using the parameters assigned to this global share\&. But subsequent printer definitions can be used to override these global settings for individual spoolers\&.
-.PP
-\fBExample.\ \&papd.conf CUPS examples\fR
-.PP
-The first entry sets up automatic sharing of all CUPS printers\&. All those shares appear in the zone "1st floor" and since no additional settings have been made, they use the CUPS printer name as NBP name and use the PPD configured in CUPS\&. The second entry defines different settings for one single CUPS printer\&. It\'s NBP name is differing from the printer\'s name and the registration happens in another zone\&.
-.sp
-.if n \{\
-.RS 4
-.\}
-.nf
-cupsautoadd@1st floor:op=root:
-
-Boss\' LaserWriter@2nd floor:\e
-   :pr=laserwriter\-chief:
-.fi
-.if n \{\
-.RE
-.\}
 
 .SH "SEE ALSO"
 .PP
