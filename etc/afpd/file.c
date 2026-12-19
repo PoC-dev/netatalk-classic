@@ -2289,9 +2289,16 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	 * NOTE: the temp file will be in the dest file's directory. it
 	 * will also be inaccessible from AFP. */
 	memcpy(temp, APPLETEMP, sizeof(APPLETEMP));
-	if ( !(mktemp(temp))) {
-		err = AFPERR_MISC;
-		goto err_exchangefile;
+	{
+		/* mkstemp() atomically creates the name, so nobody else can
+		 * claim it. The empty placeholder is replaced by the rename
+		 * below (rename(2) overwrites). */
+		int tmpfd = mkstemp(temp);
+		if (tmpfd < 0) {
+			err = AFPERR_MISC;
+			goto err_exchangefile;
+		}
+		close(tmpfd);
 	}
 
 	if (crossdev) {
@@ -2301,8 +2308,10 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	}
 
 	/* now, quickly rename the file. we error if we can't. */
-	if ((err = renamefile(vol, -1, p, temp, temp, adsp)) != AFP_OK)
+	if ((err = renamefile(vol, -1, p, temp, temp, adsp)) != AFP_OK) {
+		unlink(temp);	/* remove the placeholder */
 		goto err_exchangefile;
+	}
 	of_rename(vol, s_of, sdir, spath, curdir, temp);
 
 	/* rename destination to source */

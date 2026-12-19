@@ -2080,7 +2080,7 @@ static int volume_openDB(struct vol *volume)
 static void check_ea_sys_support(struct vol *vol)
 {
 	uid_t process_uid = 0;
-	char eaname[] = { "org.netatalk.supports-eas.XXXXXX" };
+	char eaname[64];
 	const char *eacontent = "yes";
 
 	if (vol->v_vfs_ea == AFPVOL_EA_AUTO) {
@@ -2093,7 +2093,10 @@ static void check_ea_sys_support(struct vol *vol)
 			return;
 		}
 
-		mktemp(eaname);
+		/* Only an attribute name is needed, not a file; the pid keeps
+		 * the name unique between concurrent afpd processes. */
+		snprintf(eaname, sizeof(eaname),
+			 "org.netatalk.supports-eas.%ld", (long) getpid());
 
 		process_uid = geteuid();
 		if (process_uid)
