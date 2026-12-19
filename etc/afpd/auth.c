@@ -167,6 +167,9 @@ static int set_auth_switch(int expired)
 				     afp_logout, NULL);
 		uam_afpserver_action(AFP_CHANGEPW, UAM_AFPSERVER_PREAUTH,
 				     afp_changepw, NULL);
+	} else {
+		/* Login succeeded: switch to the full post-login command table. */
+		afp_switch = postauth_switch;
 	}
 
 	return AFP_OK;
