@@ -23,4 +23,16 @@
 - **Optional:** a native systemd unit (only the SysV script is shipped now);
   the stale `test/` suite (references removed files, skipped in the build);
   a README note on the CUPS removal and the Debian packaging.
-- **Assess Debian's 2.2.5 patches** against this tree (in progress).
+- **Remaining diffs vs. Debian's 2.2.5-2+deb9u1 patches** (assessed; the rest
+  is already in this tree or DSI/TCP-only):
+  - `libatalk/adouble/ad_open.c:1658`: `ad_metadataat()` has the misplaced
+    parenthesis `(cwdfd = open(".", O_RDONLY) == -1)`, so `cwdfd` holds 0/1
+    instead of the fd (Debian patch 020131008). Fix: `((cwdfd = open(...)) == -1)`.
+  - `man/man8/psf.8.tmpl`: example printcap paths (`/var/spool/lpd`,
+    `/var/log/lpd-errs`), Debian patch 202. Applies cleanly.
+  - `config/AppleVolumes.default.tmpl`: drop the "looks empty in vi" comment
+    (patch 101); optionally name the home volume "Home Directory" (patch 205).
+  - `103_fix_typos` hunks for non-DSI files (acls.c, cmd_dbd*.c, dbif.c, ea*.c,
+    unix.c, vfs.c, man pages); needs hand-porting.
+  - `contrib/macusers/macusers.in`: `ps` truncates long user names; consider
+    `ps -o user:32` or the uid lookup from Debian patch 114.
