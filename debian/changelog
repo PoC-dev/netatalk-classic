@@ -1,0 +1,6 @@
+netatalk-classic (20200923-1) unstable; urgency=medium
+
+  * Initial Debian packaging, based on the Debian netatalk 2.2.5-2+deb9u1
+    packaging (initscript, PAM configuration, directory layout).
+
+ -- Patrik Schindler <poc@pocnet.net>  Sat, 19 Dec 2026 12:00:00 +0100

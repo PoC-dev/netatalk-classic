@@ -1,0 +1,51 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+# The upstream default is -Wall -Werror. With Debian's _FORTIFY_SOURCE,
+# glibc marks write()/chdir()/... as warn_unused_result, which would turn
+# ignored return values into build failures. CFLAGS come last, so this wins.
+export DEB_CFLAGS_MAINT_APPEND = -Wno-error
+
+D = $(CURDIR)/debian/netatalk-classic
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		--sysconfdir=/etc \
+		--libdir=/usr/lib \
+		--libexecdir=/usr/lib/netatalk \
+		--enable-fhs \
+		--enable-timelord \
+		--enable-overwrite \
+		--with-cracklib=/var/cache/cracklib/cracklib_dict \
+		--without-ssl-dir
+
+# test/ is stale (still references the removed avahi/SLP code)
+override_dh_auto_test:
+
+override_dh_auto_install:
+	dh_auto_install
+	# /etc/default/netatalk is the configuration file read by the initscript
+	mkdir -p $(D)/etc/default
+	mv $(D)/etc/netatalk/netatalk.conf $(D)/etc/default/netatalk
+	# development files are not shipped
+	rm -rf $(D)/usr/include $(D)/usr/share/aclocal $(D)/usr/lib/libatalk.*
+	rm -f $(D)/usr/bin/netatalk-config $(D)/usr/share/man/man1/netatalk-config.1
+	rm -f $(D)/usr/lib/netatalk/*.la $(D)/usr/lib/netatalk/*.a
+	# avoid namespace clashes: uniconv -> netatalk-uniconv
+	mv $(D)/usr/bin/uniconv $(D)/usr/sbin/netatalk-uniconv
+	mv $(D)/usr/share/man/man1/uniconv.1 $(D)/usr/share/man/man8/netatalk-uniconv.8
+	rm -f $(D)/usr/share/man/man1/afppasswd.1
+
+override_dh_installinit:
+	dh_installinit --name=netatalk
+
+override_dh_installsystemd:
+	# systemd uses the SysV initscript through its generator
+
+override_dh_clean:
+	# upstream tracks a *.orig file; dh_clean would delete it by default
+	dh_clean -X.orig

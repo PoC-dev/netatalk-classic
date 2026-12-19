@@ -1,0 +1,9 @@
+/var/log/netatalk/*.log {
+	weekly
+	rotate 4
+	missingok
+	notifempty
+	compress
+	delaycompress
+	copytruncate
+}

@@ -1,0 +1,29 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: netatalk-classic
+Source: https://github.com/PoC-dev/netatalk-classic
+
+Files: *
+Copyright: 1990-1997, Regents of The University of Michigan
+ Netatalk contributors, see doc/CONTRIBUTORS
+License: MIT~UMICH and GPL-2+
+Comment:
+ netatalk-classic is derived from Netatalk 2.2.x. Various parts carry
+ individual licenses; see /usr/share/doc/netatalk-classic/COPYRIGHT.gz
+ and the headers of the individual source files for details.
+
+Files: debian/*
+Copyright: Debian Netatalk team and contributors (netatalk 2.2.5 packaging)
+ 2026, Patrik Schindler
+License: GPL-2+
+
+License: MIT~UMICH
+ See COPYRIGHT in the source tree (University of Michigan license).
+
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation; either version 2 of the License, or (at your option)
+ any later version.
+ .
+ On Debian systems, the full text of the GNU General Public License version
+ 2 can be found in /usr/share/common-licenses/GPL-2.
