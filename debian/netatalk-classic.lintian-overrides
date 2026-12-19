@@ -1,0 +1,5 @@
+# The package intentionally ships a SysV initscript only; systemd runs it
+# through systemd-sysv-generator.
+netatalk-classic: missing-systemd-service-for-init.d-script netatalk [etc/init.d/netatalk]
+# Must sort above every version of the Debian "netatalk" package it replaces.
+netatalk-classic: new-package-uses-date-based-version-number *

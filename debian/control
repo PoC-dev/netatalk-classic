@@ -18,8 +18,9 @@ Rules-Requires-Root: no
 
 Package: netatalk-classic
 Architecture: any
+Pre-Depends: ${misc:Pre-Depends}
 Depends: ${shlibs:Depends}, ${misc:Depends},
- netbase, libpam-modules, lsb-base
+ netbase, libpam-modules
 Recommends: lsof, procps, db-util, cracklib-runtime
 Provides: netatalk
 Conflicts: netatalk, atalkd, papd, timelord, a2boot, macipgw

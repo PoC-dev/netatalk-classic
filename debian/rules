@@ -38,6 +38,9 @@ override_dh_auto_install:
 	# avoid namespace clashes: uniconv -> netatalk-uniconv
 	mv $(D)/usr/bin/uniconv $(D)/usr/sbin/netatalk-uniconv
 	mv $(D)/usr/share/man/man1/uniconv.1 $(D)/usr/share/man/man8/netatalk-uniconv.8
+	sed -i 's/^\.TH "UNICONV" "1"/.TH "NETATALK-UNICONV" "8"/' $(D)/usr/share/man/man8/netatalk-uniconv.8
+	# Solaris-only helper script (nlsadmin), does not even parse with sh
+	rm -f $(D)/usr/bin/add_netatalk_printer
 	rm -f $(D)/usr/share/man/man1/afppasswd.1
 
 override_dh_installinit:

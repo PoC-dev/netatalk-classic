@@ -6,6 +6,7 @@
 # Required-Stop:     $remote_fs $syslog
 # Default-Start:     2 3 4 5
 # Default-Stop:      0 1 6
+# Short-Description: netatalk-classic AppleTalk file and print services
 ### END INIT INFO
 #
 # netatalk      netatalk-classic initscript
@@ -13,8 +14,6 @@
 # <Thomas.Kaiser@phg-online.de>.
 
 set -e
-
-. /lib/lsb/init-functions
 
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 DESC="Netatalk"
