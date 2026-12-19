@@ -307,15 +307,14 @@ open_dir_stream(int *dfdp, struct ftw_data *data, struct dir_data *dirp)
 			buf[actsize++] = '\0';
 
 			/* Shrink the buffer to what we actually need.  */
-			data->dirstreams[data->actdir]->content =
-			    realloc(buf, actsize);
-			if (data->dirstreams[data->actdir]->content ==
-			    NULL) {
-				int save_err = errno;
-				free(buf);
-				__set_errno(save_err);
-				result = -1;
-			} else {
+			{
+				/* Failing to shrink is harmless: keep the
+				   original, larger buffer in that case.  */
+				char *shrunk = realloc(buf, actsize);
+				data->dirstreams[data->actdir]->content =
+				    shrunk != NULL ? shrunk : buf;
+			}
+			{
 				__closedir(st);
 				data->dirstreams[data->actdir]->stream =
 				    NULL;
@@ -757,12 +756,16 @@ static int ftw_startup(const char *dir,
 	/* Return to the start directory (if necessary).  */
 	if (cwdfd != -1) {
 		int save_err = errno;
-		__fchdir(cwdfd);
+		if (__fchdir(cwdfd) < 0) {
+			/* Nothing sensible to do while cleaning up.  */
+		}
 		close(cwdfd);
 		__set_errno(save_err);
 	} else if (cwd != NULL) {
 		int save_err = errno;
-		__chdir(cwd);
+		if (__chdir(cwd) < 0) {
+			/* Nothing sensible to do while cleaning up.  */
+		}
 		free(cwd);
 		__set_errno(save_err);
 	}

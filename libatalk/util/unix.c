@@ -79,14 +79,14 @@ int daemonize(int nochdir, int noclose)
 		_exit(0);
 	}
 
-	if (!nochdir)
-		chdir("/");
+	if (!nochdir && chdir("/") < 0)
+		return -1;
 
 	if (!noclose) {
 		closeall(0);
-		open("/dev/null", O_RDWR);
-		dup(0);
-		dup(0);
+		if (open("/dev/null", O_RDWR) < 0 || dup(0) < 0
+		    || dup(0) < 0)
+			return -1;
 	}
 
 	return 0;

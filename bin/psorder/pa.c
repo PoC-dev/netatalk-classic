@@ -28,6 +28,7 @@
 #include "config.h"
 
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -67,7 +68,6 @@ char *pa_gettok(pa_buf_t *h)
 char _pa_fixbuf(pa_buf_t *h)
 {
 	int rc;
-	char *t;
 
 	if ( h->state == PA_NORMAL ) {
 		*(h->buf) = *(h->cur);
@@ -80,12 +80,14 @@ char _pa_fixbuf(pa_buf_t *h)
 	}
 
 	if ( h->bufsz - (( h->cur - h->buf ) + 1 ) < PA_BUFBLK ) {
-		t = h->buf;
+		ptrdiff_t mark_off = h->mark - h->buf;
+		ptrdiff_t cur_off = h->cur - h->buf;
+		ptrdiff_t end_off = h->end - h->buf;
 		h->buf = (char *) realloc( h->buf, h->bufsz + PA_BUFBLK );
 		h->bufsz += PA_BUFBLK;
-		h->mark = h->buf + ( h->mark - t );
-		h->cur = h->buf + ( h->cur - t );
-		h->end = h->buf + ( h->end - t );
+		h->mark = h->buf + mark_off;
+		h->cur = h->buf + cur_off;
+		h->end = h->buf + end_off;
 	}
 
 	if (( rc = read( h->fd, h->cur + 1, PA_BUFBLK )) <= 0 ) {

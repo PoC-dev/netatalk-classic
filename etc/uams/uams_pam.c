@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 /* STDC check */
+#include <errno.h>
 #include <string.h>
 
 #include <atalk/logger.h>
@@ -305,10 +306,17 @@ static int pam_changepw(void *obj _U_, char *username,
 
 	/* we might need to do this as root */
 	uid = geteuid();
-	seteuid(0);
+	if (seteuid(0) < 0) {
+		LOG(log_error, logtype_uams, "PAM: cannot regain root: %s",
+		    strerror(errno));
+		pam_end(lpamh, PAM_error);
+		return AFPERR_PARAM;
+	}
 	PAM_error = pam_authenticate(lpamh, 0);
 	if (PAM_error != PAM_SUCCESS) {
-		seteuid(uid);
+		if (seteuid(uid) < 0)
+			LOG(log_error, logtype_uams,
+			    "PAM: cannot drop root: %s", strerror(errno));
 		pam_end(lpamh, PAM_error);
 		return AFPERR_NOTAUTH;
 	}
@@ -320,7 +328,12 @@ static int pam_changepw(void *obj _U_, char *username,
 
 	/* this really does need to be done as root */
 	PAM_error = pam_chauthtok(lpamh, 0);
-	seteuid(uid);		/* un-root ourselves. */
+	if (seteuid(uid) < 0) {	/* un-root ourselves. */
+		LOG(log_error, logtype_uams, "PAM: cannot drop root: %s",
+		    strerror(errno));
+		pam_end(lpamh, PAM_error);
+		return AFPERR_MISC;
+	}
 	memset(pw, 0, PASSWDLEN);
 	memset(ibuf, 0, PASSWDLEN);
 	if (PAM_error != PAM_SUCCESS) {

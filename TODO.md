@@ -16,9 +16,6 @@
   (install build-deps, `dpkg-buildpackage -us -uc -b`), upload it as an
   artifact, and attach it to a Release on tag pushes. Optionally a matrix of
   Debian/Ubuntu images. Best done after the syslog change.
-- **Drop `-Wno-error` from `debian/rules`.** Fix the real gcc 14 warnings in
-  the source (ignored `write`/`chdir`/`dup`/`fchdir` results in `ftw.c`,
-  `unix.c`, `logger.c`; use-after-free warning at `ftw.c:315`).
 - **Push the local commits** to `origin/netatalk-classic` (nothing pushed yet).
 - **Optional:** a native systemd unit (only the SysV script is shipped now);
   the stale `test/` suite (references removed files, skipped in the build);

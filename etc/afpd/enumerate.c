@@ -7,6 +7,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
 #include <errno.h>
 #include <sys/file.h>
@@ -49,7 +50,7 @@ struct savedir {
 static int enumerate_loop(struct dirent *de, char *mname _U_, void *data)
 {
 	struct savedir *sd = data;
-	char *start, *end;
+	char *end;
 	int len, lenm;
 
 	end = sd->sd_buf + sd->sd_buflen;
@@ -59,7 +60,7 @@ static int enumerate_loop(struct dirent *de, char *mname _U_, void *data)
 	if (sd->sd_last + len + lenm + 4 > end) {
 		char *buf;
 
-		start = sd->sd_buf;
+		ptrdiff_t last_off = sd->sd_last - sd->sd_buf;
 		if (!(buf = realloc(sd->sd_buf, sd->sd_buflen + SDBUFBRK))) {
 			LOG(log_error, logtype_afpd,
 			    "afp_enumerate: realloc: %s", strerror(errno));
@@ -68,7 +69,7 @@ static int enumerate_loop(struct dirent *de, char *mname _U_, void *data)
 		}
 		sd->sd_buf = buf;
 		sd->sd_buflen += SDBUFBRK;
-		sd->sd_last = (sd->sd_last - start) + sd->sd_buf;
+		sd->sd_last = sd->sd_buf + last_off;
 		end = sd->sd_buf + sd->sd_buflen;
 	}
 

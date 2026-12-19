@@ -585,8 +585,10 @@ void make_log_entry(enum loglevels loglevel, enum logtypes logtype,
 				sprintf(log_details_buffer,
 					"message repeated %i times\n",
 					LOG_FLOODING_MAXCOUNT - 1);
-				write(fd, log_details_buffer,
-				      strlen(log_details_buffer));
+				if (write(fd, log_details_buffer,
+					  strlen(log_details_buffer)) < 0) {
+					/* Nowhere left to report a log failure. */
+				}
 
 				if ((i + 1) == LOG_FLOODING_ARRAY_SIZE) {
 					/* last array element, just decrement count */
@@ -619,8 +621,10 @@ void make_log_entry(enum loglevels loglevel, enum logtypes logtype,
 				"message repeated %i times\n",
 				log_flood_array[0].count -
 				LOG_FLOODING_MINCOUNT + 1);
-			write(fd, log_details_buffer,
-			      strlen(log_details_buffer));
+			if (write(fd, log_details_buffer,
+				  strlen(log_details_buffer)) < 0) {
+				/* Nowhere left to report a log failure. */
+			}
 		}
 		for (int i = 1; i < LOG_FLOODING_ARRAY_SIZE; i++) {
 			log_flood_array[i - 1] = log_flood_array[i];
@@ -647,9 +651,13 @@ void make_log_entry(enum loglevels loglevel, enum logtypes logtype,
 		iov[0].iov_len = strlen(log_details_buffer);
 		iov[1].iov_base = temp_buffer;
 		iov[1].iov_len = strlen(temp_buffer);
-		writev(fd, iov, 2);
+		if (writev(fd, iov, 2) < 0) {
+			/* Nowhere left to report a log failure. */
+		}
 	} else {
-		write(fd, temp_buffer, strlen(temp_buffer));
+		if (write(fd, temp_buffer, strlen(temp_buffer)) < 0) {
+			/* Nowhere left to report a log failure. */
+		}
 	}
 
       exit:

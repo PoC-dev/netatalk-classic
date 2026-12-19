@@ -5,7 +5,7 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 # The upstream default is -Wall -Werror. With Debian's _FORTIFY_SOURCE,
 # glibc marks write()/chdir()/... as warn_unused_result, which would turn
 # ignored return values into build failures. CFLAGS come last, so this wins.
-export DEB_CFLAGS_MAINT_APPEND = -Wno-error
+export DEB_CFLAGS_MAINT_APPEND =
 
 D = $(CURDIR)/debian/netatalk-classic
 

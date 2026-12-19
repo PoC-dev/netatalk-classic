@@ -433,6 +433,12 @@ size_t convert_string(charset_t from, charset_t to,
  * @returns Size in bytes of the converted string; or -1 in case of error.
  **/
 
+/* GCC cannot see that ob is still valid (and must be freed) when realloc()
+ * fails, and reports a false "use after realloc" for the error paths. */
+#if defined(__GNUC__) && __GNUC__ >= 12
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wuse-after-free"
+#endif
 static size_t convert_string_allocate_internal(charset_t from,
 					       charset_t to,
 					       void const *src,
@@ -519,6 +525,9 @@ static size_t convert_string_allocate_internal(charset_t from,
 
 	return destlen;
 }
+#if defined(__GNUC__) && __GNUC__ >= 12
+#pragma GCC diagnostic pop
+#endif
 
 
 size_t convert_string_allocate(charset_t from, charset_t to,
