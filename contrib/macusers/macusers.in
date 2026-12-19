@@ -19,7 +19,7 @@ IFS=$'\n'
 
 echo -e 'PID\tUID\tUser\tSince'
 
-ps -awwxopid,uid,user,start,command | \
+ps -awwxopid,uid,user:32,start,command | \
 	grep afpd | \
 	grep -v root | \
 	tr -s ' ' | \

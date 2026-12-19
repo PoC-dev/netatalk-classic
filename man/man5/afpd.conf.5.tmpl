@@ -129,12 +129,12 @@ These are required if the server supports the Kerberos 5 authentication UAM\&.
 .PP
 \-ntdomain, \-ntseparator
 .RS 4
-Use for eg\&. winbind authentication, prepends both strings before the username from login and then tries to authenticate with the result through the availabel and active UAM authentication modules\&.
+Use for e\&.g\&. winbind authentication, prepends both strings before the username from login and then tries to authenticate with the result through the available and active UAM authentication modules\&.
 .RE
 .PP
 \-adminauthuser
 .RS 4
-Specifying eg
+Specifying e\&.g\&.
 \fB\-adminauthuser root\fR
 whenever a normal user login fails, afpd will try to authenticate as the specified
 \fBadminauthuser\fR\&. If this succeeds, a normal session is created for the original connecting user\&. Said differently: if you know the password of
@@ -465,7 +465,7 @@ hours before disconnecting clients in sleep mode\&. Default is 10 hours\&.
 .PP
 \-signature { user:<text> | auto }
 .RS 4
-Specify a server signature\&. This option is useful while running multiple independent instances of afpd on one machine (eg\&. in clustered environments, to provide fault isolation etc\&.)\&. Default is "auto"\&. "auto" signature type allows afpd generating signature and saving it to
+Specify a server signature\&. This option is useful while running multiple independent instances of afpd on one machine (e\&.g\&. in clustered environments, to provide fault isolation etc\&.)\&. Default is "auto"\&. "auto" signature type allows afpd generating signature and saving it to
 :ETCDIR:/afp_signature\&.conf
 automatically (based on random number)\&. "host" signature type switches back to "auto" because it is obsoleted\&. "user" signature type allows administrator to set up a signature string manually\&. The maximum length is 16 characters\&.
 .PP

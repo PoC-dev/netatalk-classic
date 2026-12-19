@@ -329,7 +329,7 @@ int afp_access(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	if (!s_path->st_valid)
 		of_statdir(vol, s_path);
 	if (s_path->st_errno != 0) {
-		LOG(log_error, logtype_afpd, "afp_getacl: cant stat");
+		LOG(log_error, logtype_afpd, "afp_getacl: can't stat");
 		return AFPERR_NOOBJ;
 	}
 
@@ -391,7 +391,7 @@ int afp_getacl(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	if (!s_path->st_valid)
 		of_statdir(vol, s_path);
 	if (s_path->st_errno != 0) {
-		LOG(log_error, logtype_afpd, "afp_getacl: cant stat");
+		LOG(log_error, logtype_afpd, "afp_getacl: can't stat");
 		return AFPERR_NOOBJ;
 	}
 
@@ -500,7 +500,7 @@ int afp_setacl(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	if (!s_path->st_valid)
 		of_statdir(vol, s_path);
 	if (s_path->st_errno != 0) {
-		LOG(log_error, logtype_afpd, "afp_setacl: cant stat");
+		LOG(log_error, logtype_afpd, "afp_setacl: can't stat");
 		return AFPERR_NOOBJ;
 	}
 	LOG(log_debug, logtype_afpd, "afp_setacl: unixname: %s",

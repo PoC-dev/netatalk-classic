@@ -173,7 +173,7 @@ and EC_CHECK_CUSTOM:
 The macros EC_CHECK* unconditionally jump to a cleanup label where the
 neccessary cleanup can be done alongside controlling the return value.
 EC_CHECK_CUSTOM doesn't do that, so an extra "goto EC_CLEANUP" may be
-performed as appropiate.
+performed as appropriate.
 
 Example:
 - stat() without EC macro:

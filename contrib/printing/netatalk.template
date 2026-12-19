@@ -336,7 +336,7 @@ done
 # description, so it's right up there in admintool.  the appletalk name must 
 # be delimited by [ and ].
 #
-# eg - 'this is the printer [hp-mrsec-l114:lasershared@Research Insitutes] that i use.'
+# e.g. - 'this is the printer [hp-mrsec-l114:lasershared@Research Insitutes] that i use.'
 #####
 
 PAPDEST="`lpstat -D -p "${printer}" | grep -i descrip | sed 's/.*Description:.*\[//g' | sed 's/\].*//g'`"

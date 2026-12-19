@@ -176,7 +176,7 @@ static void usage(void)
 	printf("dbd (%s %s)\n"
 	       "Usage: dbd [-e|-t|-v|-x] -d [-i] | -s [-c|-n]| -r [-c|-f] | -u <path to netatalk volume>\n"
 	       "dbd can dump, scan, reindex and rebuild Netatalk dbd CNID databases.\n"
-	       "dbd must be run with appropiate permissions i.e. as root.\n\n"
+	       "dbd must be run with appropriate permissions i.e. as root.\n\n"
 	       "Main commands are:\n"
 	       "   -d Dump CNID database\n"
 	       "      Option: -i dump indexes too\n\n"

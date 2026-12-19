@@ -209,13 +209,13 @@ static int check_symlink(const char *name, int *adflags)
 
 	/* fchdir() to pathbuf so we can easily get its path with getcwd() */
 	if ((chdir(pathbuf)) != 0) {
-		dbd_log(LOGSTD, "Cant chdir to '%s': %s", pathbuf,
+		dbd_log(LOGSTD, "Can't chdir to '%s': %s", pathbuf,
 			strerror(errno));
 		return -1;
 	}
 
 	if ((getcwd(pathbuf, MAXPATHLEN)) == NULL) {
-		dbd_log(LOGSTD, "Cant get symlink'ed dir '%s/%s': %s",
+		dbd_log(LOGSTD, "Can't get symlink'ed dir '%s/%s': %s",
 			cwdbuf, pathbuf, strerror(errno));
 		if ((fchdir(cwd)) != 0)
 			/* We're foobared */
@@ -1142,13 +1142,13 @@ static int dbd_readdir(int volroot, cnid_t did)
 				cwdbuf);
 			if (-1 == (cwd = open(".", O_RDONLY))) {
 				dbd_log(LOGSTD,
-					"Cant open directory '%s': %s",
+					"Can't open directory '%s': %s",
 					cwdbuf, strerror(errno));
 				continue;
 			}
 			if (0 != chdir(ep->d_name)) {
 				dbd_log(LOGSTD,
-					"Cant chdir to directory '%s': %s",
+					"Can't chdir to directory '%s': %s",
 					cwdbuf, strerror(errno));
 				close(cwd);
 				continue;
@@ -1158,7 +1158,7 @@ static int dbd_readdir(int volroot, cnid_t did)
 
 			if (fchdir(cwd) < 0)
 				dbd_log(LOGSTD,
-                                        "Cant chdir to directory '%i': %s",
+                                        "Can't chdir to directory '%i': %s",
                                         cwd, strerror(errno));;
 			close(cwd);
 			*(strrchr(cwdbuf, '/')) = 0;
