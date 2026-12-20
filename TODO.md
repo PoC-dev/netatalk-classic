@@ -5,11 +5,6 @@
 Dec 19 23:11:34 leela afpd: pam_wtmpdb(netatalk:session): update_logout: Updating logout time did not return SQLITE_DONE: 8
 ```
 
-- **Negative file sizes on AFP 2.1 clients.** Macs with System 7.1 show small
-  files as ~ -2GB, and copying a bunch of files over sometimes triggers a wrong
-  error about not enough space on the volume. Copying the files in smaller
-  batches works, so definitely not a file system space issue.
-
 - **GitHub Actions workflow.** Build the `.deb` in a `debian:trixie` container
   (install build-deps, `dpkg-buildpackage -us -uc -b`), upload it as an
   artifact, and attach it to a Release on tag pushes. Optionally a matrix of

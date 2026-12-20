@@ -1459,10 +1459,19 @@ static int getvolspace(struct vol *vol,
 	int rc;
 	u_int32_t maxsize;
 
-	/* report up to 2GB if afp version is < 2.2 (4GB if not) */
+	/*
+	 * Report up to 2015.97 MB if afp version is < 2.2 (4GB if not).
+	 *
+	 * Classic Mac OS clients derive an allocation block size from the
+	 * volume size: they want at most 65535 blocks, and round the block
+	 * size up to a multiple of 512.  Once that block size reaches 32768
+	 * (0x8000) their 16-bit arithmetic goes negative and the Finder shows
+	 * file sizes of about -2 GB.  The last total that still works is
+	 * 63 * 512 * 65535 bytes (tested: 2015 MB ok, 2016 MB broken).
+	 */
 	maxsize = (vol->v_flags & AFPVOL_A2VOL) ? 0x01fffe00 :
 	    (((afp_version < 22) || (vol->v_flags & AFPVOL_LIMITSIZE))
-	     ? 0x7fffffffL : 0xffffffffL);
+	     ? 0x7dff8200L : 0xffffffffL);
 
 
 	if ((rc =
