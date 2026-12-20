@@ -53,3 +53,18 @@ line. Remove the option again afterwards, because `log_debug` is very chatty.
 Fixed in this fork (afpd answered every command after login with an error;
 the missing case was restored in `etc/afpd/auth.c`). If you see it with an
 older build, upgrade.
+
+## What does the modification time of an `.AppleDouble/<file>` mean?
+
+It means "the header or the resource fork of this file was last written". It
+is not copied from the data file, and afpd does not read it: the dates the Mac
+sees are stored inside the header. Any header write moves it, including a
+rename, a Finder-info change, and the CNID the server stores in the header
+the first time a client looks at a new file. So a copy's sidecar is always
+newer than the copy's data file after the first browse.
+
+Resource-fork-only files (applications) have an empty data file; editing their
+resources changes only the sidecar, so a host-side backup must look at the
+sidecar's mtime as well as the data file's (or use ctime). We tried matching
+the sidecar's time to the data file's on copy; it did not last and was
+reverted.
