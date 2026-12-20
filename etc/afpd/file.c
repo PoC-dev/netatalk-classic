@@ -879,6 +879,28 @@ int afp_setfilparams(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 */
 extern struct path Cur_Path;
 
+/*
+ * Give the AppleDouble sidecar of upath the same time stamps as the data
+ * file, so mtime based tools see a consistent pair.  Must be called after
+ * the adouble has been flushed and closed, as writing it updates its mtime.
+ * Errors (e.g. no sidecar exists) are deliberately ignored.
+ */
+static void sync_sidecar_mtime(struct adouble *adp, const char *upath,
+			       const struct utimbuf *ut)
+{
+	char *hf;
+	char buf[MAXPATHLEN + 1];
+
+	if (adp == NULL || adp->ad_ops == NULL
+	    || adp->ad_ops->ad_path == NULL)
+		return;
+	if ((hf = adp->ad_ops->ad_path(upath, ADFLAGS_HF)) == NULL)
+		return;
+	if (strlcpy(buf, hf, sizeof(buf)) >= sizeof(buf))
+		return;
+	utime(buf, ut);
+}
+
 int setfilparams(struct vol *vol,
 		 struct path *path, u_int16_t f_bitmap, char *buf)
 {
@@ -1139,7 +1161,8 @@ int setfilparams(struct vol *vol,
 	if (isad) {
 		ad_flush(adp);
 		ad_close_metadata(adp);
-
+		if (newdate)
+			sync_sidecar_mtime(adp, upath, &ut);
 	}
 
 	if (change_parent_mdate && gettimeofday(&tv, NULL) == 0) {
@@ -1605,9 +1628,7 @@ int copyfile(const struct vol *s_vol,
 
 		ut.actime = ut.modtime = st.st_mtime;
 		utime(dst, &ut);
-		/* FIXME netatalk doesn't use resource fork file date
-		 * but maybe we should set its modtime too.
-		 */
+		sync_sidecar_mtime(&add, dst, &ut);
 	}
 
       done:
