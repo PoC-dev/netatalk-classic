@@ -17,6 +17,12 @@
   artifact, and attach it to a Release on tag pushes. Optionally a matrix of
   Debian/Ubuntu images. Best done after the syslog change.
 - **Push the local commits** to `origin/netatalk-classic` (nothing pushed yet).
+
 - **Optional:** a native systemd unit (only the SysV script is shipped now);
   the stale `test/` suite (references removed files, skipped in the build);
   a README note on the CUPS removal and the Debian packaging.
+
+- **Check PAM handling:**
+```
+Dec 19 23:11:34 leela afpd: pam_wtmpdb(netatalk:session): update_logout: Updating logout time did not return SQLITE_DONE: 8
+```
