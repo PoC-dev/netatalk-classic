@@ -27,7 +27,7 @@ override_dh_auto_configure:
 override_dh_auto_test:
 
 override_dh_auto_install:
-	dh_auto_install
+	dh_auto_install --destdir=$(D)
 	# /etc/default/netatalk is the configuration file read by the initscript
 	mkdir -p $(D)/etc/default
 	mv $(D)/etc/netatalk/netatalk.conf $(D)/etc/default/netatalk
@@ -44,7 +44,7 @@ override_dh_auto_install:
 	rm -f $(D)/usr/share/man/man1/afppasswd.1
 
 override_dh_installinit:
-	dh_installinit --name=netatalk
+	dh_installinit -pnetatalk-classic --name=netatalk
 
 override_dh_installsystemd:
 	# systemd uses the SysV initscript through its generator
