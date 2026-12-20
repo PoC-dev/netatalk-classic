@@ -1570,6 +1570,12 @@ static int getvolparams(u_int16_t bitmap, struct vol *vol, struct stat *st,
 			return (AFPERR_PARAM);
 		}
 	}
+	if ((bitmap & ((1 << VOLPBIT_BFREE) | (1 << VOLPBIT_BTOTAL))) != 0)
+		LOG(log_debug, logtype_afpd,
+		    "getvolparams: AFP version %d, free: 0x%08x, total: 0x%08x, "
+		    "real free: %" PRIu64 ", real total: %" PRIu64,
+		    afp_version, (unsigned) bfree, (unsigned) btotal,
+		    (uint64_t) xbfree, (uint64_t) xbtotal);
 
 	data = buf;
 	while (bitmap != 0) {

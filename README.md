@@ -24,6 +24,21 @@ netatalk-classic is an attempt at creating a codebase that effectively and secur
 
 * For now, use whichever init files your distribution uses for netatalk-2.2.x.  In the near future, working systemd unit files will be installed if the build framework detects /usr/lib/systemd/system
 
+## Logging and debugging
+
+The daemons log to syslog (facility `daemon`, tagged with the program name and PID) at level `log_info`.  This is the stock Netatalk 2.2.x behaviour and what the Debian package uses.  Look at it with `journalctl -t afpd` or in `/var/log/syslog`.
+
+Every log type (such as `default` or `afpd`) logs to either syslog or a file, never both.  Use the `default` type when you configure a file; a file set for another type while `default` is on syslog is ignored.
+
+To debug afpd, give it a more verbose level and run it in the foreground:
+
+1. Stop the service (`service netatalk stop`).
+2. In `/etc/netatalk/afpd.conf`, add `-setuplog "default log_debug /dev/tty"` to the line of the server you test.  (`-setuplog` is only read from `afpd.conf`, not from the command line.)  Levels, from quiet to chatty: `log_severe`, `log_error`, `log_warning`, `log_note`, `log_info`, `log_debug`, `log_debug6` ... `log_debug9`, `log_maxdebug`.
+3. Run `afpd -d` in a terminal.  `-d` keeps afpd from detaching; messages of the session processes, including those after login, appear on the terminal.
+4. Remove the `-setuplog` option again afterwards.
+
+If you need a persistent debug log instead, use a file: `-setuplog "default log_debug /var/log/afpd-debug.log"`.  The file is created owned by root and is not rotated automatically (use logrotate's `copytruncate`).  A file avoids the rate limits of journald and rsyslog, which can silently drop debug-level floods.
+
 ## News for 20200923:
 
 * Ubuntu ships an older version of gcc that is much more paranoid than the version shipped with NetBSD and ArchLinux, so it flagged many cases of system call return values being ignored.  That might not be a problem for chown() and chdir(), but we definitely want to know when seteuid() and siblings are having problems.  Warnings are now logged when system calls fail.

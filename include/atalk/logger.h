@@ -212,65 +212,25 @@ UAM_MODULE_EXPORT void make_log_entry(enum loglevels loglevel,
 #define LOG_MAX log_info
 
 
-static inline void LOG(int log_level, int type, char *fmt, ...)
-{
-	va_list args;
-	char buffer[256];
-	FILE *logfile = NULL;
-	char logpath[256];
-	char *lognames[] = {
-		"default",
-		"logger",
-		"cnid",
-		"afpd",
-		"dsi",
-		"atalkd",
-		"papd",
-		"uams",
-		"end-of-list"
-	};
+#ifdef NO_DEBUG
 
-	char *loglevel_names[] = {
-		"none",
-		"severe",
-		"error",
-		"warning",
-		"note",
-		"info",
-		"debug",
-		"debug6",
-		"debug7",
-		"debug8",
-		"debug9",
-		"maxdebug"
-	};
+#define LOG(log_level, type, ...)                                       \
+    do {                                                                \
+        if (log_level <= LOG_MAX)                                       \
+            if (log_level <= type_configs[type].level)                  \
+                make_log_entry((log_level), (type), __FILE__, __LINE__, \
+                               __VA_ARGS__);                            \
+    } while (0)
 
-	time_t now;
-	char timestring[256];
+#else				/* ! NO_DEBUG */
 
-	va_start(args, fmt);
-	vsnprintf(buffer, 255, fmt, args);
-	va_end(args);
+#define LOG(log_level, type, ...)                                       \
+    do {                                                                \
+        if (log_level <= type_configs[type].level)                      \
+            make_log_entry((log_level), (type), __FILE__, __LINE__,     \
+                           __VA_ARGS__);                                \
+    } while (0)
 
-#if defined(linux)
-	snprintf(logpath, 255, "/var/log/netatalk/%s.log",
-		 program_invocation_short_name);
-#else
-	snprintf(logpath, 255, "/var/log/netatalk/%s.log", getprogname());
-#endif
-
-	if (log_level <= type_configs[type].level) {
-		now = time(NULL);
-		strftime(timestring, sizeof(timestring) - 1,
-			 "%Y-%m-%d %H:%M:%S", localtime(&now));
-		logfile = fopen(logpath, "a");
-		if (logfile != NULL) {
-			fprintf(logfile, "%s %s: (%s) %s\n", timestring,
-				lognames[type], loglevel_names[log_level],
-				buffer);
-			fclose(logfile);
-		}
-	}
-}
+#endif				/* NO_DEBUG */
 
 #endif				/* _ATALK_LOGGER_H */

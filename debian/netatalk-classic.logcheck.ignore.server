@@ -1,0 +1,21 @@
+afpd\[[0-9]+\]: (AFPVersion [\.0-9]+|AFP[\.0-9]+) login by [[:alnum:]]+$
+afpd\[[0-9]+\]: AFP logout by [[:alnum:]]+$
+afpd\[[0-9]+\]: login noauth$
+afpd\[[0-9]+\]: registering [[:alnum:]]+ \(uid [0-9]+\) on [\.0-9]+ as /[^[:space:]]+/net[\.0-9]+node[0-9]+$
+afpd\[[0-9]+\]: (removed|error stat'ing) /[^[:space:]]+/net[\.0-9]+node[0-9]+(: No such file or directory)?$
+afpd\[[0-9]+\]: session from [\.0-9]+:[0-9]+ on [\.0-9]+:[0-9]+$
+afpd\[[0-9]+\]: done$
+afpd\[[0-9]+\]: [\.[:alnum:]]+KB read, [\.[:alnum:]]+KB written$
+afpd\[[0-9]+\]: signature user string is [[:print:]]+\.$
+afpd\[[0-9]+\]: Volume [/[:alnum:]]+ use CNID scheme dbd\.$
+afpd\[[0-9]+\]: volume "[[:alnum:]]+" does not support Extended Attributes, using ea:ad instead$
+afpd\[[0-9]+\]: (afp_flushfork|afp_read|getforkparms): (ad_refresh|of_find): (No such file or directory|No such process|Permission denied)$
+afpd\[[0-9]+\]: (atp_rresp|afp_die: asp_shutdown): Connection timed out$
+afpd\[[0-9]+\]: asp_alrm: [0-9]+ timed out$
+afpd\[[0-9]+\]: afp_alarm: child timed out$
+afpd\[[0-9]+\]: [_[:alnum:]]+(\(-?[0-9]+\))?: stat [^:]+: (No such file or directory|Permission denied)$
+atalkd\[[0-9]+\]: as_timer sendto: Network is unreachable $
+atalkd\[[0-9]+\]: (\[rtmp\.c:[0-9]+\]: I:ATalkDaemon: )?rtmp_(replace|free) [0-9]+-[0-9]+$
+atalkd\[[0-9]+\]: zip (ignoring gnireply|gnireply from [\.0-9]+ \([[:alnum:]]+ [[:alnum:]]+\))$
+papd\[[0-9]+\]: child [0-9]+ done$
+papd\[[0-9]+\]: child [0-9]+ for "[^[:space:]]+" from [\.0-9]+$

@@ -501,6 +501,10 @@ int getmetadata(struct vol *vol,
 				aint = 0xffffffff;
 			else
 				aint = htonl(st->st_size);
+			LOG(log_debug, logtype_afpd,
+			    "metadata('%s'):    Data fork len: %lld (sent 0x%08x)",
+			    path->u_name, (long long) st->st_size,
+			    (unsigned) ntohl(aint));
 			memcpy(data, &aint, sizeof(aint));
 			data += sizeof(aint);
 			break;
@@ -514,6 +518,10 @@ int getmetadata(struct vol *vol,
 			} else {
 				aint = 0;
 			}
+			LOG(log_debug, logtype_afpd,
+			    "metadata('%s'): Resource fork len: %lld (sent 0x%08x)",
+			    path->u_name, adp ? (long long) adp->ad_rlen : 0LL,
+			    (unsigned) ntohl(aint));
 			memcpy(data, &aint, sizeof(aint));
 			data += sizeof(aint);
 			break;
