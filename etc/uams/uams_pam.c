@@ -268,9 +268,30 @@ static int pam_login_ext(void *obj, char *uname, struct passwd **uam_pwd,
 /* logout */
 static void pam_logout(void)
 {
+	uid_t uid = geteuid();
+	int regained = 0;
+
+	/*
+	 * The session was opened as root (before afpd dropped to the user),
+	 * and session modules such as pam_wtmpdb need root to update their
+	 * root-owned databases when it is closed.
+	 */
+	if (uid != 0) {
+		if (seteuid(0) < 0)
+			LOG(log_warning, logtype_uams,
+			    "PAM: cannot regain root to close session: %s",
+			    strerror(errno));
+		else
+			regained = 1;
+	}
+
 	pam_close_session(pamh, 0);
 	pam_end(pamh, 0);
 	pamh = NULL;
+
+	if (regained && seteuid(uid) < 0)
+		LOG(log_error, logtype_uams, "PAM: cannot drop root: %s",
+		    strerror(errno));
 }
 
 /* change passwd */

@@ -1,10 +1,5 @@
 # TODO
 
-- **Check PAM handling:**
-```
-Dec 19 23:11:34 leela afpd: pam_wtmpdb(netatalk:session): update_logout: Updating logout time did not return SQLITE_DONE: 8
-```
-
 - **GitHub Actions workflow.** Build the `.deb` in a `debian:trixie` container
   (install build-deps, `dpkg-buildpackage -us -uc -b`), upload it as an
   artifact, and attach it to a Release on tag pushes. Optionally a matrix of
