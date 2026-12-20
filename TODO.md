@@ -53,6 +53,14 @@ Dec 19 23:11:34 leela afpd: pam_wtmpdb(netatalk:session): update_logout: Updatin
   MacTerminal/Helios speak telnet option negotiation over ADSP at all.
   Note: `mesg` is gone from trixie too (reason not yet looked into).
 
-- **Optional:** a native systemd unit (only the SysV script is shipped now);
+- **File exchange test.** An application that saves safely, such as most word
+  processors, writes a temporary file and then asks the server to swap the two
+  files' contents. The test checks that the document keeps its content, type
+  and creator, and that no temporary file stays behind in the folder. Can't be
+  done unless we possess an application which is known to do this exchange.
+
+## Optional things
+
+- A native systemd unit (only the SysV script is shipped now);
   the stale `test/` suite (references removed files, skipped in the build);
   a README note on the CUPS removal and the Debian packaging.
