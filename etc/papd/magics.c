@@ -46,6 +46,11 @@ int ps(struct papfile *infile, struct papfile *outfile,
 			}
 			state = 1;
 		}
+		/* after a query job ended with %%EOF, look for a new job
+		 * header (upstream 0299cec3, first part) */
+		if (infile->pf_state & PF_QUERY) {
+			infile->pf_state |= PF_BOT;
+		}
 		if ((comment = compeek())) {
 			switch ((*comment->c_handler) (infile, outfile,
 						       sat)) {
@@ -77,6 +82,7 @@ int ps(struct papfile *infile, struct papfile *outfile,
 				return (0);
 
 			case -1:
+				spoolreply(outfile, "Processing...");
 				return (0);
 			}
 
@@ -115,6 +121,11 @@ int cm_psquery(struct papfile *in, struct papfile *out,
 	int linelength, crlflength;
 
 	for (;;) {
+		if (in->pf_state & PF_QUERY) {
+			/* %%EOF ended the query job (upstream d6131194) */
+			compop();
+			return (CH_DONE);
+		}
 		switch (markline(in, &start, &linelength, &crlflength)) {
 		case 0:
 			/* eof on infile */
@@ -123,6 +134,7 @@ int cm_psquery(struct papfile *in, struct papfile *out,
 			return (CH_DONE);
 
 		case -1:
+			spoolreply(out, "Processing...");
 			return (CH_MORE);
 
 		case -2:
@@ -196,6 +208,10 @@ int cm_psswitch(struct papfile *in, struct papfile *out,
 	char *start, *stop, *p;
 	int linelength, crlflength;
 
+	if (in->pf_state & PF_QUERY) {
+		/* end of a query job (upstream d6131194) */
+		in->pf_state &= ~PF_QUERY;
+	}
 	switch (markline(in, &start, &linelength, &crlflength)) {
 	case 0:
 		/* eof on infile */

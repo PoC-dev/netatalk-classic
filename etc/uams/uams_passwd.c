@@ -52,6 +52,7 @@ static int pwd_login(void *obj, char *username, int ulen,
 		     char *rbuf _U_, size_t *rbuflen _U_)
 {
 	char *p;
+	char pw[PASSWDLEN + 1];
 	struct passwd *pwd;
 	int err = AFP_OK;
 #ifdef SHADOWPW
@@ -59,10 +60,13 @@ static int pwd_login(void *obj, char *username, int ulen,
 #endif				/* SHADOWPW */
 
 
+	/* CVE-2024-38439 (upstream bb359235, 63d10233): the 8-byte password
+	 * must be in the request; copy it instead of terminating in place. */
 	if (ibuflen < PASSWDLEN) {
 		return (AFPERR_PARAM);
 	}
-	ibuf[PASSWDLEN] = '\0';
+	memcpy(pw, ibuf, PASSWDLEN);
+	pw[PASSWDLEN] = '\0';
 
 	if ((pwd = uam_getname(obj, username, ulen)) == NULL) {
 		return AFPERR_NOTAUTH;
@@ -100,8 +104,10 @@ static int pwd_login(void *obj, char *username, int ulen,
 
 	*uam_pwd = pwd;
 
-	p = crypt(ibuf, pwd->pw_passwd);
-	if (strcmp(p, pwd->pw_passwd) == 0)
+	p = crypt(pw, pwd->pw_passwd);
+	memset(pw, 0, sizeof(pw));
+	/* crypt() returns NULL for hashes it cannot handle */
+	if (p != NULL && strcmp(p, pwd->pw_passwd) == 0)
 		return err;
 
 	return AFPERR_NOTAUTH;
@@ -136,7 +142,7 @@ static int passwd_login(void *obj, struct passwd **uam_pwd,
 	ibuflen -= len;
 	username[len] = '\0';
 
-	if ((unsigned long) ibuf & 1) {	/* pad character */
+	if (ibuflen && ((unsigned long) ibuf & 1)) {	/* pad character */
 		++ibuf;
 		ibuflen--;
 	}

@@ -40,7 +40,10 @@ int markline(struct papfile *pf, char **start, int *linelength,
 	if (*linelength >= pf->pf_datalen) {
 		if (pf->pf_state & PF_EOF) {
 			append(pf, "\n", 1);
-		} else if (*linelength < 1024) {
+		} else {
+			/* incomplete line: wait for more data.  LaserWriter 8
+			 * sends binary data with very long "lines", so there is
+			 * no length limit here (upstream 195d0736/7977c355). */
 			return (-1);
 		}
 	}
@@ -110,6 +113,21 @@ void append(struct papfile *pf, const char *data, int len)
 	}
 }
 
+
+/* status reply that prompts the client for more data (upstream 195d0736) */
+void spoolreply(struct papfile *out, char *str)
+{
+	char *psrep1 = "%%[ status: ";
+	char *psrep2 = " ]%%\n";
+
+	if (str == NULL) {
+		str = "Spooler error.";
+	}
+
+	append(out, psrep1, strlen(psrep1));
+	append(out, str, strlen(str));
+	append(out, psrep2, strlen(psrep2));
+}
 
 void spoolerror(struct papfile *out, char *str)
 {

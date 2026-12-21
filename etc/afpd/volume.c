@@ -2207,7 +2207,8 @@ int afp_openvol(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	}
 
 	if (volume == NULL) {
-		return AFPERR_PARAM;
+		/* no such volume (upstream 5645f658, netatalk bug #577) */
+		return AFPERR_NOOBJ;
 	}
 
 	/* check for a volume password */

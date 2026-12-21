@@ -447,7 +447,7 @@ read_conf_err:
 int noallmulti( struct interface *iface, char **av _U_)
 {
     /* Linux specific, no effect on other platforms */
-    iface->i_flags &= !IFACE_ALLMULTI;
+    iface->i_flags &= ~IFACE_ALLMULTI;
 
     return (1);
 }

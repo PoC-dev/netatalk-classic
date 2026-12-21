@@ -1,35 +1,15 @@
 # TODO
 
-- **Port fixes from upstream's continued 2.x line.** Upstream (github.com/
-  Netatalk/netatalk) released 2.2.7 to 2.2.9b (2023), 2.3.0 to 2.3.2 and 2.4.0
-  to 2.4.10 (2024), all descending from 2.2.6 and still AppleTalk-capable.
-  Compared on 2026-12-21 (544 commits; presence checked by searching our tree
-  for the added code, so "missing" is a strong hint, not proof). Missing here
-  and worth porting, in this order:
-  1. Security: `bb359235` CVE-2024-38439/38440/38441 login hardening
-     (`uams_pam.c` writes `ibuf[PASSWDLEN]` and later reads two passwords
-     without checking `ibuflen`; also `auth.c`, `uams_passwd.c`; then
-     `63d10233` corrects one check). `3639e411` bound `fscanf` in
-     `cnid_dbd/db_param.c` (local config file). `9da0ebaa` afp_changepw
-     username buffer (ours rejects names > 31 chars, functional only).
-  2. Printing (papd), possibly related to the slow printing item:
-     `195d0736` send status replies to prompt the client for more data,
-     `7977c355` LaserWriter 8 ignores line lengths, `d6131194` `%%EOF` in
-     queries (GS/OS), `c007fb5a` Product query (LaserWriter 7),
-     `3d49e70d` FontListQuery in separate packets, `118ee402` resolution query.
-  3. AppleTalk: `e8d7019e` atalkd RTMP broadcasts when seeding a single
-     interface, `c01e9816` third-party bridge quirks mode (AsanteTalk,
-     Dayna), check `d3e756d9` (Linux multicast workaround removed).
-  4. afpd: `6f43393d` removing a resource fork AppleDouble fails,
-     `5645f658` correct error for a non-existent volume, `dcfcf218` option to
-     disable session timeouts, `39c6d79f` capacity reporting like Samba
-     (check against our AFP < 2.2 volume cap).
-  Already here: `289afa97`, `e34fe99d`, `0299cec3`, `6aa0e657`, `d923a945`,
-  `ff8f8b88`, `68351804`, CVE-2022-23121/23123/23125/45188 (own versions).
-  Not applicable: DSI/TCP (CVE-2018-1160), OpenSSL/DHX/Kerberos, CUPS code,
-  NetBSD-only, docs/build/CI. Upstream code is reformatted, so ports are by
-  hand. Influences the versioning decision: a "2.2.7" without upstream
-  2.2.7's fixes would mislead.
+- **papd and the Apple IIgs (GS/OS) driver.** Upstream `0299cec3` (2022):
+  the GS/OS driver sends raw PostScript to update the printer's status display
+  before the `%!` magic line. Upstream then discards everything received so
+  far and switches to PostScript mode when `%!` shows up after the first line;
+  not ported, because a plain-text job containing `%!` further down would lose
+  its beginning. To find out with the owner's IIgs (GS/OS 5 for now, memory
+  limits): what the driver actually sends (papd debug log or DDP capture), and
+  how a real LaserWriter handles it. A more failsafe rule might match the
+  driver's exact preamble, or only switch while nothing has been passed to lpr
+  yet.
 
 - **Package coexistence with Debian's netatalk 4.x.** Debian trixie ships
   netatalk 4.2.3 split into `netatalk` (afpd, TCP only), `atalkd`, `papd`,
@@ -60,7 +40,9 @@
   (one ATP SendData per round trip, flow quantum, answering queries from the
   PPD). Measure first: papd debug log with timestamps per query/SendData, or
   a DDP capture (`tcpdump -i <if> atalk`), and compare with a real
-  LaserWriter if one is at hand.
+  LaserWriter if one is at hand. After the upstream papd fixes (status
+  replies, no line-length limit), 2026-12-21: ~10 s to Print Monitor plus
+  ~30 s to job end, noticeably faster; measure again before digging.
 
 - **"Inverted" areas in PDFs from the PDF-Writer queue.** PDFs made through
   papd -> lpr -> Ghostscript (`~/pdf*.pdf`, LaserWriter 8 D1-8.3.4) show

@@ -34,6 +34,7 @@ struct ppd_feature ppd_features[] = {
 	{ "*ColorDevice", NULL },
 	{ "*FaxSupport", NULL },
 	{ "*TTRasterizer", NULL },
+	{ "*Resolution", NULL },	/* LaserWriter 8 (upstream 118ee402) */
 	{ NULL, NULL },
 };
 
@@ -254,6 +255,17 @@ int read_ppd(char *file, int fcnt)
 
 	fclose(ppdfile);
 	return (0);
+}
+
+/* all *Font entries of the PPD, or NULL if it lists none */
+struct ppd_font *ppd_font_list(void)
+{
+#ifndef SHOWPPD
+	if (!ppd_inited) {
+		ppd_init();
+	}
+#endif				/* SHOWPPD */
+	return (ppd_fonts);
 }
 
 struct ppd_font *ppd_font(char *font)

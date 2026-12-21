@@ -535,6 +535,8 @@ int afp_setforkparams(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 		      char *rbuf _U_, size_t *rbuflen)
 {
 	struct ofork *ofork;
+	struct vol *vol;
+	struct dir *dir;
 	off_t size;
 	u_int16_t ofrefnum, bitmap;
 	int err;
@@ -556,6 +558,21 @@ int afp_setforkparams(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 		    "afp_setforkparams: of_find(%d) could not locate fork",
 		    ofrefnum);
 		return (AFPERR_PARAM);
+	}
+
+	/* the AppleDouble paths used to truncate the resource fork are
+	 * relative, so work in the fork's directory (upstream 6f43393d,
+	 * netatalk bug #542) */
+	vol = ofork->of_vol;
+	if ((dir = dirlookup(vol, ofork->of_did)) == NULL) {
+		LOG(log_error, logtype_afpd, "%s: bad fork did",
+		    of_name(ofork));
+		return AFPERR_MISC;
+	}
+	if (movecwd(vol, dir) != 0) {
+		LOG(log_error, logtype_afpd, "%s: bad fork directory",
+		    bdata(dir->d_fullpath));
+		return AFPERR_MISC;
 	}
 
 	if (ofork->of_vol->v_flags & AFPVOL_RO)

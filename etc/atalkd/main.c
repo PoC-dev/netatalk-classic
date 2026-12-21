@@ -548,9 +548,14 @@ static void as_timer(int sig _U_)
 			continue;
 		    }
 
-		    /* split horizon */
-                    /* Changed from == to accomodate Asante bridge */
-		    if (rtmp->rt_iface != iface) {
+		    /* split horizon: don't advertise routes back onto the
+		     * interface they were learned from.  Exception: a single
+		     * interface seeded with -router must broadcast its own
+		     * route, or nobody hears RTMP from it.  This replaces the
+		     * inverted "Asante bridge" check (rt_iface != iface) that
+		     * upstream reverted in 362e1fe3; logic as in upstream
+		     * e8d7019e / 2.4.10. */
+		    if (!(iface->i_flags & IFACE_RSEED) && (rtmp->rt_iface == iface)) {
 		        continue;
 		    }
 

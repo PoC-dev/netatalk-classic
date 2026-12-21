@@ -785,6 +785,12 @@ int afp_login_ext(AFPObj * obj, char *ibuf, size_t ibuflen, char *rbuf,
 		return send_reply(obj, AFPERR_PARAM);
 	}
 #endif
+	/* CVE-2024-38441 (upstream bb359235) */
+	if (len > ibuflen) {
+		LOG(log_error, logtype_afpd,
+		    "login_ext: invalid directory service name");
+		return send_reply(obj, AFPERR_PARAM);
+	}
 	ibuf += len;
 	ibuflen -= len;
 
@@ -860,7 +866,7 @@ int afp_logout(AFPObj * obj, char *ibuf _U_, size_t ibuflen _U_,
 int afp_changepw(AFPObj * obj, char *ibuf, size_t ibuflen, char *rbuf,
 		 size_t *rbuflen)
 {
-	char username[MACFILELEN + 1], *start = ibuf;
+	char username[MAXUSERLEN], *start = ibuf;	/* upstream 9da0ebaa */
 	struct uam_obj *uam;
 	struct passwd *pwd;
 	size_t len;

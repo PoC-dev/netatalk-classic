@@ -26,6 +26,7 @@
 #include "uam_auth.h"
 
 int cq_default(struct papfile *, struct papfile *);
+int cq_end(struct papfile *, struct papfile *);
 int cq_k4login(struct papfile *, struct papfile *);
 int cq_uameth(struct papfile *, struct papfile *);
 
@@ -34,10 +35,12 @@ int gq_pagecost(struct papfile *);
 int gq_true(struct papfile *);
 int gq_rbispoolerid(struct papfile *);
 int gq_rbiuamlist(struct papfile *);
+int gq_product(struct papfile *);
 
 int cq_query(struct papfile *, struct papfile *);
 void cq_font_answer(char *, char *, struct papfile *);
 int cq_font(struct papfile *, struct papfile *);
+int cq_fontlist(struct papfile *, struct papfile *);
 int cq_feature(struct papfile *, struct papfile *);
 int cq_printer(struct papfile *, struct papfile *);
 int cq_rmjob(struct papfile *, struct papfile *);
@@ -188,6 +191,20 @@ int gq_rbiuamlist(struct papfile *out)
 }
 
 
+/* Product query: LaserWriter 7 uses it to enable driver features
+ * (upstream c007fb5a, plus a check for a PPD without *Product) */
+int gq_product(struct papfile *out)
+{
+	struct ppd_feature *pdprod;
+
+	pdprod = ppd_feature("*Product\n", strlen("*Product\n"));
+	if (pdprod == NULL || pdprod->pd_value == NULL)
+		return (-1);
+	append(out, pdprod->pd_value, strlen(pdprod->pd_value));
+	append(out, "\r", 1);
+	return (0);
+}
+
 struct genquery {
 	char *gq_name;
 	int (*gq_handler)();
@@ -198,6 +215,7 @@ struct genquery {
 #endif				/* notdef */
 	{ "RBISpoolerID", gq_rbispoolerid },
 	{ "RBIUAMListQuery", gq_rbiuamlist },
+	{ "Product", gq_product },
 	{ "ADOIsBinaryOK?", gq_true },
 	{ "UMICHListQueue", gq_true },
 	{ "UMICHDeleteJob", gq_true },
@@ -316,6 +334,75 @@ void cq_font_answer(char *start, char *stop, struct papfile *out)
 	return;
 }
 
+/*
+ * %%?BeginFontListQuery: list the printer's fonts, one per line, ending
+ * with "*".  Pre-LaserWriter 8 and Apple IIgs drivers lock up unless each
+ * line comes in its own PAP packet (PF_FONT_QUERY, see session.c).
+ * Port of upstream 3d49e70d; answers from the PPD's *Font entries and
+ * falls back to the 35 standard PostScript fonts if the PPD has none.
+ */
+static const char *std_fonts[] = {
+	"AvantGarde-Book", "AvantGarde-BookOblique", "AvantGarde-Demi",
+	"AvantGarde-DemiOblique", "Bookman-Demi", "Bookman-DemiItalic",
+	"Bookman-Light", "Bookman-LightItalic", "Courier", "Courier-Bold",
+	"Courier-BoldOblique", "Courier-Oblique", "Helvetica",
+	"Helvetica-Bold", "Helvetica-BoldOblique", "Helvetica-Narrow",
+	"Helvetica-Narrow-Bold", "Helvetica-Narrow-BoldOblique",
+	"Helvetica-Narrow-Oblique", "Helvetica-Oblique",
+	"NewCenturySchlbk-Bold", "NewCenturySchlbk-BoldItalic",
+	"NewCenturySchlbk-Italic", "NewCenturySchlbk-Roman", "Palatino-Bold",
+	"Palatino-BoldItalic", "Palatino-Italic", "Palatino-Roman", "Symbol",
+	"Times-Bold", "Times-BoldItalic", "Times-Italic", "Times-Roman",
+	"ZapfChancery-MediumItalic", "ZapfDingbats", NULL
+};
+
+int cq_fontlist(struct papfile *in, struct papfile *out)
+{
+	char *start;
+	int linelength, crlflength;
+	struct papd_comment *comment = compeek();
+	struct ppd_font *pfo;
+	int i;
+
+	for (;;) {
+		switch (markline(in, &start, &linelength, &crlflength)) {
+		case 0:
+			return (0);
+
+		case -1:
+			return (CH_MORE);
+
+		case -2:
+			return (CH_ERROR);
+		}
+
+		if (comgetflags() == 0) {
+			comsetflags(1);
+			if ((pfo = ppd_font_list()) != NULL) {
+				for (; pfo; pfo = pfo->pd_next) {
+					append(out, pfo->pd_font,
+					       strlen(pfo->pd_font));
+					append(out, "\n", 1);
+				}
+			} else {
+				for (i = 0; std_fonts[i]; i++) {
+					append(out, std_fonts[i],
+					       strlen(std_fonts[i]));
+					append(out, "\n", 1);
+				}
+			}
+			append(out, "*\n", 2);	/* end of the list */
+			out->pf_state |= PF_FONT_QUERY;
+		} else if (comcmp(start, start + linelength,
+				  comment->c_end, 0) == 0) {
+			compop();
+			CONSUME(in, linelength + crlflength);
+			return (CH_DONE);
+		}
+		CONSUME(in, linelength + crlflength);
+	}
+}
+
 int cq_font(struct papfile *in, struct papfile *out)
 {
 	char *start, *stop, *p;
@@ -411,8 +498,15 @@ int cq_feature(struct papfile *in, struct papfile *out)
 			}
 			if (p < stop)
 				p++;
-			while (*p == ' ') {
+			while (p < stop && *p == ' ') {
 				p++;
+			}
+
+			/* LaserWriter 8 asks "*?Resolution"; look it up as
+			 * "*Resolution" (upstream 118ee402) */
+			if (stop - p > 1 && p[0] == '*' && p[1] == '?') {
+				p++;
+				*p = '*';
 			}
 
 			if ((pfe = ppd_feature(p, stop - p)) == NULL) {
@@ -690,6 +784,29 @@ int cq_rbilogin(struct papfile *in, struct papfile *out)
  * All queries start with %%?Begin and end with %%?End.  Note that the
  * "Begin"/"End" general queries have to be last.
  */
+/* %%EOF ends a query-only job, e.g. from the GS/OS driver
+ * (upstream d6131194) */
+int cq_end(struct papfile *in, struct papfile *out _U_)
+{
+	char *start;
+	int linelength, crlflength;
+
+	switch (markline(in, &start, &linelength, &crlflength)) {
+	case 0:
+		return (0);
+
+	case -1:
+		return (CH_MORE);
+
+	case -2:
+		return (CH_ERROR);
+	}
+	in->pf_state |= PF_QUERY;
+	compop();
+	CONSUME(in, linelength + crlflength);
+	return (CH_DONE);
+}
+
 struct papd_comment queries[] = {
 	{ "%UMICHListQueue", NULL, cq_listq, C_FULL },
 	{ "%UMICHDeleteJob", NULL, cq_rmjob, 0 },
@@ -697,8 +814,10 @@ struct papd_comment queries[] = {
 	{ "%%?BeginQuery", "%%?EndQuery", cq_query, 0 },
 	{ "%%?BeginFeatureQuery", "%%?EndFeatureQuery", cq_feature, 0 },
 	{ "%%?BeginFontQuery", "%%?EndFontQuery", cq_font, 0 },
+	{ "%%?BeginFontListQuery", "%%?EndFontListQuery", cq_fontlist, 0 },
 	{ "%%?BeginPrinterQuery", "%%?EndPrinterQuery", cq_printer,
 	 C_FULL },
 	{ "%%?Begin", "%%?End", cq_default, 0 },
+	{ "%%EOF", NULL, cq_end, 0 },
 	{ NULL, NULL, NULL, 0 },
 };

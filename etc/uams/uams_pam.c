@@ -123,6 +123,9 @@ static struct pam_conv PAM_conversation = {
 	NULL
 };
 
+/* cleartext password of the login in progress, for PAM_conv() */
+static char login_pw[PASSWDLEN + 1];
+
 static int login(void *obj, char *username, int ulen,
 		 struct passwd **uam_pwd, char *ibuf, size_t ibuflen _U_,
 		 char *rbuf _U_, size_t *rbuflen _U_)
@@ -137,15 +140,21 @@ static int login(void *obj, char *username, int ulen,
 		hostname = NULL;
 	}
 
-	ibuf[PASSWDLEN] = '\0';
+	/* CVE-2024-38439 (upstream bb359235): the 8-byte password must be in
+	 * the request; copy it instead of terminating it in place. */
+	if (ibuflen < PASSWDLEN)
+		return AFPERR_PARAM;
+	memcpy(login_pw, ibuf, PASSWDLEN);
+	login_pw[PASSWDLEN] = '\0';
 
 	if ((pwd = uam_getname(obj, username, ulen)) == NULL) {
+		memset(login_pw, 0, sizeof(login_pw));
 		return AFPERR_NOTAUTH;
 	}
 
 	LOG(log_info, logtype_uams, "cleartext login: %s", username);
 	PAM_username = username;
-	PAM_password = ibuf;	/* Set these things up for the conv function */
+	PAM_password = login_pw;	/* Set these things up for the conv function */
 
 	err = AFPERR_NOTAUTH;
 	PAM_error = pam_start("netatalk", username, &PAM_conversation,
@@ -187,6 +196,8 @@ static int login(void *obj, char *username, int ulen,
 		goto login_err;
 
 	*uam_pwd = pwd;
+	memset(login_pw, 0, sizeof(login_pw));
+	PAM_password = NULL;
 
 	if (err == AFPERR_PWDEXPR)
 		return err;
@@ -194,6 +205,8 @@ static int login(void *obj, char *username, int ulen,
 	return AFP_OK;
 
       login_err:
+	memset(login_pw, 0, sizeof(login_pw));
+	PAM_password = NULL;
 	pam_end(pamh, PAM_error);
 	pamh = NULL;
 	return err;
@@ -216,18 +229,26 @@ static int pam_login(void *obj, struct passwd **uam_pwd,
 		return AFPERR_MISC;
 	}
 
+	/* user name: length byte, name, optional pad; the remaining length
+	 * goes to login() (CVE-2024-38439, upstream bb359235) */
+	if (ibuflen < 1)
+		return AFPERR_PARAM;
 	len = (unsigned char) *ibuf++;
-	if (len > ulen) {
+	ibuflen--;
+	if (len > ulen || len > ibuflen) {
 		return (AFPERR_PARAM);
 	}
 
 	memcpy(username, ibuf, len);
 	ibuf += len;
+	ibuflen -= len;
 
 	username[len] = '\0';
 
-	if ((unsigned long) ibuf & 1)	/* pad character */
+	if (ibuflen && ((unsigned long) ibuf & 1)) {	/* pad character */
 		++ibuf;
+		ibuflen--;
+	}
 	return (login
 		(obj, username, ulen, uam_pwd, ibuf, ibuflen, rbuf,
 		 rbuflen));
@@ -297,22 +318,29 @@ static void pam_logout(void)
 /* change passwd */
 static int pam_changepw(void *obj _U_, char *username,
 			struct passwd *pwd _U_, char *ibuf,
-			size_t ibuflen _U_, char *rbuf _U_,
+			size_t ibuflen, char *rbuf _U_,
 			size_t *rbuflen _U_)
 {
-	char pw[PASSWDLEN + 1];
+	char pw[PASSWDLEN + 1], newpw[PASSWDLEN + 1];
 	pam_handle_t *lpamh;
 	uid_t uid;
-	int PAM_error;
+	int PAM_error, ret;
 
-	/* old password */
+	/* old and new password, 8 bytes each (CVE-2024-38439 class) */
+	if (ibuflen < 2 * PASSWDLEN)
+		return AFPERR_PARAM;
 	memcpy(pw, ibuf, PASSWDLEN);
-	memset(ibuf, 0, PASSWDLEN);
 	pw[PASSWDLEN] = '\0';
+	memcpy(newpw, ibuf + PASSWDLEN, PASSWDLEN);
+	newpw[PASSWDLEN] = '\0';
+	memset(ibuf, 0, 2 * PASSWDLEN);
 
 	/* let's do a quick check for the same password */
-	if (memcmp(pw, ibuf + PASSWDLEN, PASSWDLEN) == 0)
+	if (memcmp(pw, newpw, PASSWDLEN) == 0) {
+		memset(pw, 0, sizeof(pw));
+		memset(newpw, 0, sizeof(newpw));
 		return AFPERR_PWDSAME;
+	}
 
 	/* Set these things up for the conv function */
 	PAM_username = username;
@@ -320,8 +348,10 @@ static int pam_changepw(void *obj _U_, char *username,
 
 	PAM_error = pam_start("netatalk", username, &PAM_conversation,
 			      &lpamh);
-	if (PAM_error != PAM_SUCCESS)
-		return AFPERR_PARAM;
+	if (PAM_error != PAM_SUCCESS) {
+		ret = AFPERR_PARAM;
+		goto changepw_done;
+	}
 	pam_set_item(lpamh, PAM_TTY, "afpd");
 	pam_set_item(lpamh, PAM_RHOST, hostname);
 
@@ -331,7 +361,8 @@ static int pam_changepw(void *obj _U_, char *username,
 		LOG(log_error, logtype_uams, "PAM: cannot regain root: %s",
 		    strerror(errno));
 		pam_end(lpamh, PAM_error);
-		return AFPERR_PARAM;
+		ret = AFPERR_PARAM;
+		goto changepw_done;
 	}
 	PAM_error = pam_authenticate(lpamh, 0);
 	if (PAM_error != PAM_SUCCESS) {
@@ -339,13 +370,12 @@ static int pam_changepw(void *obj _U_, char *username,
 			LOG(log_error, logtype_uams,
 			    "PAM: cannot drop root: %s", strerror(errno));
 		pam_end(lpamh, PAM_error);
-		return AFPERR_NOTAUTH;
+		ret = AFPERR_NOTAUTH;
+		goto changepw_done;
 	}
 
 	/* new password */
-	ibuf += PASSWDLEN;
-	PAM_password = ibuf;
-	ibuf[PASSWDLEN] = '\0';
+	PAM_password = newpw;
 
 	/* this really does need to be done as root */
 	PAM_error = pam_chauthtok(lpamh, 0);
@@ -353,17 +383,23 @@ static int pam_changepw(void *obj _U_, char *username,
 		LOG(log_error, logtype_uams, "PAM: cannot drop root: %s",
 		    strerror(errno));
 		pam_end(lpamh, PAM_error);
-		return AFPERR_MISC;
+		ret = AFPERR_MISC;
+		goto changepw_done;
 	}
-	memset(pw, 0, PASSWDLEN);
-	memset(ibuf, 0, PASSWDLEN);
 	if (PAM_error != PAM_SUCCESS) {
 		pam_end(lpamh, PAM_error);
-		return AFPERR_ACCESS;
+		ret = AFPERR_ACCESS;
+		goto changepw_done;
 	}
 
 	pam_end(lpamh, 0);
-	return AFP_OK;
+	ret = AFP_OK;
+
+      changepw_done:
+	memset(pw, 0, sizeof(pw));
+	memset(newpw, 0, sizeof(newpw));
+	PAM_password = NULL;
+	return ret;
 }
 
 

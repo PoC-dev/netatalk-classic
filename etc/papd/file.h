@@ -25,6 +25,7 @@ struct papfile {
 #define PF_QUERY	(1<<2)
 #define PF_STW		(1<<3)
 #define PF_TRANSLATE	(1<<4)
+#define PF_FONT_QUERY	(1<<5)	/* send one line per PAP packet */
 
 #define CONSUME( pf, len )  {   (pf)->pf_data += (len); \
 				(pf)->pf_datalen -= (len); \
@@ -40,5 +41,6 @@ int markline ( struct papfile *, char **, int *, int * );
 void morespace ( struct papfile *, const char *, int );
 void append ( struct papfile *, const char *, int );
 void spoolerror ( struct papfile *, char * );
+void spoolreply ( struct papfile *, char * );
 
 #endif /* PAPD_FILE_H */

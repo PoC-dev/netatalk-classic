@@ -22,6 +22,7 @@ struct ppd_feature {
 
 struct ppd_feature	*ppd_feature (const char *, int);
 struct ppd_font		*ppd_font (char *);
+struct ppd_font		*ppd_font_list (void);
 int read_ppd (char *, int);
 
 #endif /* PAPD_PPD_H */

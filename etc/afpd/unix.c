@@ -54,8 +54,9 @@ int ustatfs_getvolspace(const struct vol *vol, VolSpace * bfree,
 		*bfree *= *bsize;
 	}
 
-	*btotal = (VolSpace)
-	    (sfs.f_blocks - (sfs.f_bfree - sfs.f_bavail));
+	/* total size as Samba reports it; it no longer shrinks as the
+	 * root-reserved blocks fill up (upstream 39c6d79f) */
+	*btotal = (VolSpace) sfs.f_blocks;
 
 	/* see similar block above comments */
 	if (*btotal > maxVolSpace / *bsize) {

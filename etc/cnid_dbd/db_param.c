@@ -127,7 +127,12 @@ struct db_param *db_param_read(char *dir)
 	}
 	parse_err = 0;
 
-	while ((items = fscanf(fp, " %s %s", key, val)) != EOF) {
+	/* Bounded conversions (upstream 3639e411): key[MAXKEYLEN + 1],
+	 * val[MAXPATHLEN + 1] with MAXPATHLEN == 4096 on Linux. */
+#if MAXKEYLEN != 64 || MAXPATHLEN != 4096
+#error adjust the fscanf field widths below
+#endif
+	while ((items = fscanf(fp, " %64s %4096s", key, val)) != EOF) {
 		if (items != 2) {
 			LOG(log_error, logtype_cnid,
 			    "error parsing config file");

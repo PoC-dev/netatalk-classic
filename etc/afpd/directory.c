@@ -2568,9 +2568,11 @@ int afp_mapid(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	return (AFP_OK);
 }
 
-int afp_mapname(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
+int afp_mapname(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 		char *rbuf, size_t *rbuflen)
 {
+	char *start = ibuf;
+	char name[256];
 	struct passwd *pw;
 	struct group *gr;
 	int len, sfunc;
@@ -2604,7 +2606,14 @@ int afp_mapname(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 		return (AFPERR_PARAM);
 	}
 
-	ibuf[len] = '\0';
+	/* The name must lie inside the request; copy it out instead of
+	 * terminating it in place (CVE-2024-38440 class, upstream bb359235) */
+	if (len < 0 || (size_t) (ibuf - start) + len > ibuflen
+	    || (size_t) len >= sizeof(name))
+		return AFPERR_PARAM;
+	memcpy(name, ibuf, len);
+	name[len] = '\0';
+	ibuf = name;
 
 	if (len == 0)
 		return AFPERR_PARAM;

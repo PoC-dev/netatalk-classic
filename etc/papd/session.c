@@ -308,7 +308,22 @@ int session(ATP atp, struct sockaddr_at *sat)
 				((char *) niov[i].iov_base)[2] =
 				    ((char *) niov[i].iov_base)[3] = 0;
 
-				if (outfile.pf_datalen > PAP_MAXDATA) {
+				if (outfile.pf_state & PF_FONT_QUERY) {
+					/* one font list line per packet
+					 * (upstream 3d49e70d) */
+					char *nl = memchr(outfile.pf_data, '\n',
+							  outfile.pf_datalen);
+					cc = nl ? nl - outfile.pf_data + 1
+					    : outfile.pf_datalen;
+					if (cc > PAP_MAXDATA)
+						cc = PAP_MAXDATA;
+					if (cc == outfile.pf_datalen
+					    && (outfile.pf_state & PF_EOF)) {
+						((char *) niov[i].iov_base)[2] = 1;	/* eof */
+						outfile.pf_state = PF_BOT;
+						infile.pf_state = PF_BOT;
+					}
+				} else if (outfile.pf_datalen > PAP_MAXDATA) {
 					cc = PAP_MAXDATA;
 				} else {
 					cc = outfile.pf_datalen;
@@ -324,6 +339,11 @@ int session(ATP atp, struct sockaddr_at *sat)
 				       outfile.pf_data, cc);
 				CONSUME(&outfile, cc);
 				if (outfile.pf_datalen == 0) {
+					outfile.pf_state &= ~PF_FONT_QUERY;
+					i++;
+					break;
+				}
+				if (outfile.pf_state & PF_FONT_QUERY) {
 					i++;
 					break;
 				}

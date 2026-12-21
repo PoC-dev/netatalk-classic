@@ -313,7 +313,8 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 		options->loginmaxfail = atoi(c);
 	if ((c = getoption(buf, "-tickleval"))) {
 		options->tickleval = atoi(c);
-		if (options->tickleval <= 0) {
+		/* 0 disables the session timer (upstream dcfcf218) */
+		if (options->tickleval < 0) {
 			options->tickleval = 30;
 		}
 	}
