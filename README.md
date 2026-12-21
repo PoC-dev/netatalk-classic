@@ -24,6 +24,16 @@ netatalk-classic is an attempt at creating a codebase that effectively and secur
 
 * For now, use whichever init files your distribution uses for netatalk-2.2.x.  In the near future, working systemd unit files will be installed if the build framework detects /usr/lib/systemd/system
 
+## Replacing Debian's netatalk packages
+
+netatalk-classic cannot coexist with Debian's netatalk packages (`netatalk`, `netatalk-tools`, `libatalk`, `atalkd`, `papd`, `timelord`, `a2boot`, `macipgw`): they install the same daemons, init script, PAM file, configuration files and man pages.  The Debian package declares a conflict with all of them, and there is no automatic upgrade path.  Switching is a manual job:
+
+1. Save the old configuration, e.g. `cp -a /etc/netatalk ~/netatalk-config-backup`.  Debian's Netatalk 2.x packages also kept daemon switches in `/etc/default/netatalk`; save that too if present.
+2. Purge the Debian packages: `apt purge netatalk netatalk-tools libatalk atalkd papd timelord a2boot macipgw` (leave out those not installed).
+3. Install netatalk-classic: `apt install ./netatalk-classic_<version>_<arch>.deb`.
+4. Redo the configuration by hand from the saved files.  Netatalk 3.x and 4.x keep afpd's settings in `afp.conf`; netatalk-classic uses `afpd.conf` and `AppleVolumes.default` like Netatalk 2.x, so these cannot be copied over.  `atalkd.conf` and `papd.conf` mostly carry over, but check them against the man pages.  Which daemons start, and with which options, is set in `/etc/default/netatalk`.
+5. Restart: `service netatalk restart`.
+
 ## Logging and debugging
 
 The daemons log to syslog (facility `daemon`, tagged with the program name and PID) at level `log_info`.  This is the stock Netatalk 2.2.x behaviour and what the Debian package uses.  Look at it with `journalctl -t afpd` or in `/var/log/syslog`.

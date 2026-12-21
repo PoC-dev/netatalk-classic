@@ -11,20 +11,11 @@
   driver's exact preamble, or only switch while nothing has been passed to lpr
   yet.
 
-- **Package coexistence with Debian's netatalk 4.x.** Debian trixie ships
-  netatalk 4.2.3 split into `netatalk` (afpd, TCP only), `atalkd`, `papd`,
-  `timelord`, `a2boot`, `macipgw`, `netatalk-tools`, `libatalk`. Almost all
-  our files clash (all daemons and tools, `/etc/init.d/netatalk`,
-  `/etc/pam.d/netatalk`, `atalkd.conf`, `papd.conf`, 26 man pages); their afpd
-  uses `afp.conf`, ours `afpd.conf` + `AppleVolumes.*`. Coexistence is
-  impossible. To decide: `Conflicts:` with all of them (today only the
-  AppleTalk ones, and `Breaks: netatalk (<< 20200923)`), and whether to keep
-  the transitional `netatalk` package: with a version below 4.2.3 apt would
-  offer Debian's netatalk as its upgrade and remove netatalk-classic, so a
-  2.x version needs an epoch or dropping the transitional package. Option
-  discussed: no upgrade path, document "save configs, purge, install". Test
-  on a real machine: classic -> Debian 4, Debian 4 -> classic, `apt upgrade`
-  with the transitional package installed.
+- **Test the password change again.** `b96259dc` rewrote `pam_changepw()`
+  (requires all 16 bytes, copies old and new password to local buffers, wipes
+  them on every exit); the earlier successful test ran on the old code. Enable
+  `-setpassword`, change the password once from the Mac, check `chage -l`,
+  restore `/etc/shadow`.
 
 - **GitHub Actions workflow.** Build the `.deb` in a `debian:trixie` container
   (install build-deps, `dpkg-buildpackage -us -uc -b`), upload it as an
@@ -40,9 +31,11 @@
   (one ATP SendData per round trip, flow quantum, answering queries from the
   PPD). Measure first: papd debug log with timestamps per query/SendData, or
   a DDP capture (`tcpdump -i <if> atalk`), and compare with a real
-  LaserWriter if one is at hand. After the upstream papd fixes (status
-  replies, no line-length limit), 2026-12-21: ~10 s to Print Monitor plus
-  ~30 s to job end, noticeably faster; measure again before digging.
+  LaserWriter if one is at hand. The upstream papd fixes (`b96259dc`) did
+  not change it: papd log 2026-12-21, session start -> `lp_open` -> done:
+  09:01 16 s + 18 s = 34 s, 09:13 16 s + 26 s = 42 s (old papd), 11:03
+  15 s + 25 s = 40 s (ported papd). The owner's impression of "a little
+  faster" (~10 s to Print Monitor, ~30 s to job end) is within that spread.
 
 - **"Inverted" areas in PDFs from the PDF-Writer queue.** PDFs made through
   papd -> lpr -> Ghostscript (`~/pdf*.pdf`, LaserWriter 8 D1-8.3.4) show

@@ -22,9 +22,8 @@ Pre-Depends: ${misc:Pre-Depends}
 Depends: ${shlibs:Depends}, ${misc:Depends},
  netbase, libpam-modules
 Recommends: lsof, procps, db-util, cracklib-runtime
-Breaks: netatalk (<< 20200923)
-Replaces: netatalk (<< 20200923), atalkd, papd, timelord, a2boot, macipgw
-Conflicts: atalkd, papd, timelord, a2boot, macipgw
+Conflicts: netatalk, netatalk-tools, libatalk, atalkd, papd, timelord,
+ a2boot, macipgw
 Description: AppleTalk file and print server for classic Macintosh clients
  netatalk-classic is a fork of the last Netatalk release that supported
  AppleTalk (2.2.x), with all TCP/IP support removed. It serves files (AFP over
@@ -32,14 +31,8 @@ Description: AppleTalk file and print server for classic Macintosh clients
  papd), and provides atalkd, timelord and a2boot for classic Macintosh and
  Apple II clients.
  .
- This package replaces the Debian netatalk package. It does not provide
- AFP over TCP/IP; use Netatalk 3.x or later for that.
-
-Package: netatalk
-Architecture: all
-Section: oldlibs
-Depends: netatalk-classic (>= ${source:Version}), ${misc:Depends}
-Description: transitional package, netatalk is now netatalk-classic
- This is an empty transitional package that pulls in netatalk-classic, the
- AppleTalk-only fork of Netatalk 2.2.x that replaces the Debian netatalk
- package. It can be safely removed once netatalk-classic is installed.
+ It cannot be installed alongside Debian's netatalk packages, which use the
+ same file names. There is no automatic upgrade path: save the old
+ configuration, purge those packages, install this one and redo the
+ configuration by hand. It does not provide AFP over TCP/IP; use Netatalk
+ 3.x or later for that.
