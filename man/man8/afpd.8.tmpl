@@ -56,7 +56,7 @@ Specifies that the daemon should not fork\&. If netatalk has been configured wit
 .PP
 \-p
 .RS 4
-Prevents clients from saving their passwords\&. (Equivalent to \-\fBnosavepasswd\fR
+Prevents clients from saving their passwords\&. (Equivalent to \fB\-nosavepassword\fR
 in
 afpd\&.conf\&.)
 .RE
@@ -64,25 +64,21 @@ afpd\&.conf\&.)
 \-t
 .RS 4
 Allows clients to change their passwords\&. (Equivalent to
-\fB\-setpasswd\fR
+\fB\-setpassword\fR
 in
 afpd\&.conf\&.)
 .RE
 .PP
 \-D
 .RS 4
-Use DDP (AppleTalk) as transport protocol\&. (Equivalent to
-\fB\-ddp\fR
-in
-afpd\&.cond\&.)
+Do not serve AFP over DDP (AppleTalk)\&. As this is the only transport of netatalk\-classic,
+\fBafpd\fR
+then offers no service at all\&. Not useful in normal operation\&.
 .RE
 .PP
 \-T
 .RS 4
-Use TCP/IP as transport protocol\&. (Equivalent to
-\fB\-tcp\fR
-in
-afpd\&.conf\&.)
+Accepted for compatibility with Netatalk 2\&.x (where it disabled AFP over TCP/IP); has no effect\&.
 .RE
 .PP
 \-v
@@ -166,15 +162,13 @@ stores its process id\&.
 .PP
 \-S \fIport\fR
 .RS 4
-Specifies the port to register with when doing AFPoverTCP\&. Defaults to 548\&. (Equivalent to
-\fB\-port \fRin
-afpd\&.conf\&.)
+Accepted for compatibility with Netatalk 2\&.x (TCP port for AFP over TCP/IP); has no effect\&.
 .RE
 .PP
 \-L \fImessage\fR
 .RS 4
 Specifies the login message that will be sent to clients\&. (Equivalent to
-\fB\-loginmsg\fR
+\fB\-loginmesg\fR
 in
 afpd\&.conf\&.)
 .RE

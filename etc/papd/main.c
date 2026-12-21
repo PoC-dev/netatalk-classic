@@ -372,6 +372,13 @@ int main(int ac, char **av)
 					connid = (unsigned char) cbuf[0];
 					sock = (unsigned char) cbuf[4];
 					quantum = (unsigned char) cbuf[5];
+					/* session() keeps PAP_MAXQUANTUM reply
+					 * buffers; a larger flow quantum from
+					 * the client would index past them */
+					if (quantum > PAP_MAXQUANTUM)
+						quantum = PAP_MAXQUANTUM;
+					if (quantum == 0)
+						quantum = 1;
 					rbuf[0] = cbuf[0];
 					rbuf[1] = PAP_OPENREPLY;
 					rbuf[2] = rbuf[3] = 0;

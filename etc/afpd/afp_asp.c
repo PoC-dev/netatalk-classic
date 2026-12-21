@@ -96,8 +96,10 @@ static void afp_authprint_remove(AFPObj * obj)
 		if (S_ISREG(cap_st.st_mode)) {
 			int len;
 			int capfd = open(addr_filename, O_RDONLY);
+			/* leave room for the terminating NUL below */
 			if ((len =
-			     read(capfd, addr_filename_buff, 256)) > 0) {
+			     read(capfd, addr_filename_buff,
+				  sizeof(addr_filename_buff) - 1)) > 0) {
 				int file_pid;
 				char *p_filepid;
 				addr_filename_buff[len] = 0;

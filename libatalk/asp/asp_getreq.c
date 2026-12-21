@@ -49,6 +49,12 @@ int asp_getrequest(ASP asp)
 		return (-1);
 	}
 
+	/* the 4 ATP user bytes carry the ASP header; anything shorter
+	 * would leave stale header bytes in cmdbuf and make cmdlen wrap */
+	if (atpb.atp_rreqdlen < 4) {
+		return (-4);
+	}
+
 	asp->cmdlen = atpb.atp_rreqdlen - 4;
 	asp->read_count += asp->cmdlen;
 	memcpy(&seq, asp->cmdbuf + 2, sizeof(seq));
@@ -57,7 +63,9 @@ int asp_getrequest(ASP asp)
 	if ((asp->cmdbuf[0] != ASPFUNC_CLOSE) && (seq != asp->asp_seq)) {
 		return (-2);
 	}
-	if (asp->cmdbuf[1] != asp->asp_sid) {
+	/* cmdbuf is signed char: compare as unsigned, or session ids
+	 * >= 128 (possible with -maxcon > 128) would never match */
+	if ((u_int8_t) asp->cmdbuf[1] != asp->asp_sid) {
 		return (-3);
 	}
 

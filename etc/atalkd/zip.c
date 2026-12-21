@@ -504,8 +504,8 @@ int zip_packet(struct atport *ap,struct sockaddr_at *from, char *data, int len)
 		return 1;
 	    }
 
-	    zlen = *data++;
-	    if ( zlen < 0 || zlen > 32 ) {
+	    zlen = (unsigned char) *data++;
+	    if ( zlen > 32 || data + zlen > end ) {
 		LOG(log_info, logtype_atalkd, "zip_packet malformed packet" );
 		return 1;
 	    }
@@ -623,7 +623,13 @@ int zip_packet(struct atport *ap,struct sockaddr_at *from, char *data, int len)
 	     * We never ask for a zone, so we can get back what the
 	     * default zone is.
 	     */
-	    if ( data >= end || data + *data > end ) {
+	    /*
+	     * The length bytes below come from the network. Read them as
+	     * unsigned: a signed char >= 0x80 would pass the bounds checks
+	     * as a negative value, move data backwards and hand addzone()
+	     * a negative or over-long zone length.
+	     */
+	    if ( data >= end || data + (unsigned char)*data > end ) {
 		LOG(log_info, logtype_atalkd, "zip_packet malformed packet" );
 		return 1;
 	    }
@@ -633,13 +639,14 @@ int zip_packet(struct atport *ap,struct sockaddr_at *from, char *data, int len)
 	    }
 
 	    /* skip multicast (should really check it) */
-	    if ( data >= end || data + *data > end ) {
+	    if ( data >= end || data + 1 + (unsigned char)*data > end ) {
 		LOG(log_info, logtype_atalkd, "zip_packet malformed packet" );
 		return 1;
 	    }
-	    data += *data + 1;
+	    data += (unsigned char)*data + 1;
 
-	    if ( data >= end || data + *data > end ) {
+	    if ( data >= end || data + 1 + (unsigned char)*data > end ||
+		    (unsigned char)*data > 32 ) {
 		LOG(log_info, logtype_atalkd, "zip_packet malformed packet" );
 		return 1;
 	    }

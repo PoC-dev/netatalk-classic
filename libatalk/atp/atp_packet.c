@@ -165,7 +165,6 @@ atp_recv_atp(ATP ah,
 	int recvlen;
 	struct sockaddr_at faddr;
 	SOCKLEN_T faddrlen;
-	struct atpbuf *inbuf;
 
 	tid = htons(tid);
 
@@ -204,7 +203,8 @@ atp_recv_atp(ATP ah,
 		/* remove packet from queue and free buffer
 		 */
 		if (pq == NULL) {
-			ah->atph_queue = NULL;
+			/* keep the rest of the queue */
+			ah->atph_queue = cq->atpbuf_next;
 		} else {
 			pq->atpbuf_next = cq->atpbuf_next;
 		}
@@ -295,20 +295,19 @@ atp_recv_atp(ATP ah,
 				       sizeof(struct sockaddr_at));
 
 			} else {
-				/* add packet to incoming queue */
+				/*
+				 * Not what the caller waits for. This used to
+				 * copy the packet into a new buffer that was
+				 * never linked into atph_queue, so the buffer
+				 * leaked and the packet was lost anyway. Drop
+				 * it without allocating: a queue fed by
+				 * arbitrary peers would grow without bound,
+				 * and ATP requesters retransmit.
+				 */
 #ifdef EBUG
-				printf("<%d> queuing incoming...\n",
+				printf("<%d> dropping unexpected packet\n",
 				       getpid());
 #endif				/* EBUG */
-				if ((inbuf = atp_alloc_buf()) == NULL) {
-					return -1;
-				}
-				memcpy(&inbuf->atpbuf_addr, &faddr,
-				       sizeof(struct sockaddr_at));
-				inbuf->atpbuf_next = ah->atph_queue;
-				inbuf->atpbuf_dlen = (size_t) recvlen;
-				memcpy(inbuf->atpbuf_info.atpbuf_data,
-				       rbuf, recvlen);
 			}
 		}
 		if (!wait && dlen < 0) {

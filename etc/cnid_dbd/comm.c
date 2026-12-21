@@ -231,6 +231,13 @@ int comm_rcv(struct cnid_dbd_rqst *rqst, time_t timeout,
 		return 0;
 	}
 	rqst->name = nametmp;
+	/* rqst->name points to a MAXPATHLEN + 1 byte buffer (main.c) */
+	if (rqst->namelen > MAXPATHLEN) {
+		LOG(log_error, logtype_cnid,
+		    "comm_rcv: request name too long (%zu)", rqst->namelen);
+		invalidate_fd(cur_fd);
+		return 0;
+	}
 	if (rqst->namelen
 	    && readt(cur_fd, rqst->name, rqst->namelen, 1,
 		     CNID_DBD_TIMEOUT)

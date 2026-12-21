@@ -195,8 +195,10 @@ ASP asp_getsession(ASP asp, server_child * server_children,
 
 	switch (asp->cmdbuf[0]) {
 	case ASPFUNC_TICKLE:
-		sid = asp->cmdbuf[1];
-		if ((asp_ac[sid] != NULL)
+		/* the session id comes from the network: it must be a valid
+		 * index into asp_ac (cmdbuf is signed char, hence the cast) */
+		sid = (unsigned char) asp->cmdbuf[1];
+		if (sid < children->nsessions && (asp_ac[sid] != NULL)
 		    && (asp_ac[sid]->ac_state != ACSTATE_DEAD))
 			asp_ac[sid]->ac_state = ACSTATE_OK;
 		break;
@@ -266,6 +268,19 @@ ASP asp_getsession(ASP asp, server_child * server_children,
 					asp_ac[sid] = NULL;
 					break;
 				}
+			}
+			if (sid >= children->nsessions) {
+				/* no free slot: don't index past asp_ac */
+				asp->cmdbuf[0] = asp->cmdbuf[1] = 0;
+				asperr = ASPERR_SERVBUSY;
+				memcpy(asp->cmdbuf + 2, &asperr,
+				       sizeof(asperr));
+				iov[0].iov_base = asp->cmdbuf;
+				iov[0].iov_len = 4;
+				atpb.atp_sresiov = iov;
+				atpb.atp_sresiovcnt = 1;
+				atp_sresp(asp->asp_atp, &atpb);
+				break;
 			}
 
 			if ((atp = atp_open(ATADDR_ANYPORT,

@@ -353,6 +353,7 @@ int afp_geticon(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	ssize_t rc;
 	u_char fcreator[4], ftype[4], itype, ih[12];
 	u_int16_t vid, bsize, rsize;
+	size_t maxlen = *rbuflen;	/* size of the reply buffer */
 
 	*rbuflen = 0;
 	ibuf += 2;
@@ -419,6 +420,10 @@ int afp_geticon(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	rsize = ntohs(rsize);
 #define min(a,b)	((a)<(b)?(a):(b))
 	rc = min(bsize, rsize);
+	/* both sizes go up to 64K (client request, desktop file record);
+	 * the ASP reply buffer is much smaller */
+	if ((size_t) rc > maxlen)
+		rc = maxlen;
 
 	if (read(si.sdt_fd, rbuf, rc) < rc) {
 		return (AFPERR_PARAM);

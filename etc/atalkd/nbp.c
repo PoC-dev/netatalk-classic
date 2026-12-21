@@ -305,6 +305,8 @@ int nbp_packet(struct atport *ap, struct sockaddr_at *from, char *data, int len)
         if ( ntab == nbptab ) {
             nbptab = ntab->nt_next;
         }
+        /* unlinked above; RGSTR malloc()ed it */
+        free( ntab );
 
         /*
          * Check for another nbptab entry with the same zone.  If
@@ -551,8 +553,10 @@ Can't find route's interface!" );
              * Another tuple won't fit. Send what we've already
              * got, and start the next packet.
              */
+            /* an empty zone is sent as "*", one byte more than its length */
             if ( n > 14 || data + SZ_NBPTUPLE + 3 + ntab->nt_nve.nn_objlen +
-                 ntab->nt_nve.nn_typelen + ntab->nt_nve.nn_zonelen > end ) {
+                 ntab->nt_nve.nn_typelen +
+                 ( ntab->nt_nve.nn_zonelen ? ntab->nt_nve.nn_zonelen : 1 ) > end ) {
                 nh.nh_op = NBPOP_LKUPREPLY;
                 nh.nh_cnt = n;
                 cc = data - packet;

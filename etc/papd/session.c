@@ -237,7 +237,8 @@ int session(ATP atp, struct sockaddr_at *sat)
 			}
 
 			/* sanity */
-			if (((unsigned char *) niov[0].iov_base)[0] !=
+			if (atpb.atp_rresiovcnt < 1 || niov[0].iov_len < 4 ||
+			    ((unsigned char *) niov[0].iov_base)[0] !=
 			    connid
 			    || ((char *) niov[0].iov_base)[1] !=
 			    PAP_DATA) {
@@ -247,6 +248,11 @@ int session(ATP atp, struct sockaddr_at *sat)
 			}
 
 			for (i = 0; i < atpb.atp_rresiovcnt; i++) {
+				/* each packet carries the 4 PAP header bytes;
+				 * a shorter one would make the length below
+				 * negative */
+				if (niov[i].iov_len < 4)
+					continue;
 				append(&infile,
 				       (char *) niov[i].iov_base + 4,
 				       niov[i].iov_len - 4);

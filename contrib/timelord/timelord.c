@@ -108,7 +108,9 @@ int main( int ac, char **av )
     char		hostname[ MAXHOSTNAMELEN ];
     char		*p;
     int			c;
-    long		req, mtime, resp;
+    /* the TimeLord protocol uses 32 bit big-endian fields; long is
+     * 64 bit on LP64 systems and host order on little-endian ones */
+    u_int32_t		req, mtime, resp;
     extern char		*optarg;
     extern int		optind;
 
@@ -206,19 +208,19 @@ int main( int ac, char **av )
 	}
 
 	p = buf;
-	bcopy( p, &req, sizeof( long ));
+	bcopy( p, &req, sizeof( req ));
 	req = ntohl( req );
-	p += sizeof( long );
+	p += sizeof( req );
 
 	switch( req ) {
 	case TL_GETTIME :
 	    if ( atpb.atp_rreqdlen > 5 ) {
-		    bcopy( p + 1, &mtime, sizeof( long ));
+		    bcopy( p + 1, &mtime, sizeof( mtime ));
 		    mtime = ntohl( mtime );
 		    LOG(log_info, logtype_default, "gettime from %s %s was %lu",
 			    (*( p + 5 ) == '\0' ) ? "<unknown>" : p + 5,
 			    ( *p == 0 ) ? "at boot" : "in chooser",
-			    mtime );
+			    (unsigned long) mtime );
 	    } else {
 		    LOG(log_info, logtype_default, "gettime" );
 	    }
@@ -235,20 +237,20 @@ int main( int ac, char **av )
 	    mtime = tv.tv_sec + EPOCH;
 	    mtime = htonl( mtime );
 
-	    resp = TL_OK;
-	    bcopy( &resp, buf, sizeof( long ));
-	    bcopy( &mtime, buf + sizeof( long ), sizeof( long ));
-	    iov.iov_len = sizeof( long ) + sizeof( long );
+	    resp = htonl( TL_OK );
+	    bcopy( &resp, buf, sizeof( resp ));
+	    bcopy( &mtime, buf + sizeof( resp ), sizeof( mtime ));
+	    iov.iov_len = sizeof( resp ) + sizeof( mtime );
 	    break;
 
 	default :
 	    LOG(log_error, logtype_default, bad );
 
-	    resp = TL_BAD;
-	    bcopy( &resp, buf, sizeof( long ));
+	    resp = htonl( TL_BAD );
+	    bcopy( &resp, buf, sizeof( resp ));
 	    *( buf + 4 ) = (unsigned char)strlen( bad );
 	    strcpy( buf + 5, bad );
-	    iov.iov_len = sizeof( long ) + 2 + strlen( bad );
+	    iov.iov_len = sizeof( resp ) + 2 + strlen( bad );
 	    break;
 	}
 

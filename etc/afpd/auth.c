@@ -12,6 +12,7 @@
 #include <sys/types.h>
 #include <sys/param.h>
 #include <sys/stat.h>
+#include <fcntl.h>
 #include <netatalk/endian.h>
 #include <atalk/afp.h>
 #include <atalk/compat.h>
@@ -205,46 +206,62 @@ static int login(AFPObj * obj, struct passwd *pwd, void (*logout)(void),
 		if (addr_net && addr_node) {	/* Do we have a valid Appletalk address? */
 			char nodename[256];
 			FILE *fp;
-			int mypid = getpid();
+			int fd, len, mypid = getpid();
 			struct stat stat_buf;
 
-			sprintf(nodename, "%s/net%d.%dnode%d",
-				obj->options.authprintdir,
-				addr_net / 256, addr_net % 256, addr_node);
+			len = snprintf(nodename, sizeof(nodename),
+				       "%s/net%d.%dnode%d",
+				       obj->options.authprintdir,
+				       addr_net / 256, addr_net % 256,
+				       addr_node);
+			if (len < 0 || (size_t) len >= sizeof(nodename)) {
+				LOG(log_error, logtype_afpd,
+				    "authprintdir path too long, print authfile not written");
+				goto authprint_done;
+			}
 			LOG(log_info, logtype_afpd,
 			    "registering %s (uid %d) on %u.%u as %s",
 			    pwd->pw_name, pwd->pw_uid, addr_net,
 			    addr_node, nodename);
 
-			if (stat(nodename, &stat_buf) == 0) {	/* file exists */
-				if (S_ISREG(stat_buf.st_mode)) {	/* normal file */
-					unlink(nodename);
-					fp = fopen(nodename, "w");
-					fprintf(fp, "%s:%d\n",
-						pwd->pw_name, mypid);
-					fclose(fp);
-					if (chown(nodename, pwd->pw_uid, -1) < 0)
-						LOG(log_error,
-						    logtype_afpd,
-						    "could not chown %s (%s)", nodename, strerror(errno));
-				} else {	/* somebody is messing with us */
+			/*
+			 * We are still root here, and the directory is usually
+			 * world-writable (see afpd.conf(5)): never follow a
+			 * symlink planted there, and check every step.
+			 */
+			if (lstat(nodename, &stat_buf) == 0) {	/* file exists */
+				if (!S_ISREG(stat_buf.st_mode)) {	/* somebody is messing with us */
 					LOG(log_error,
 					    logtype_afpd,
 					    "print authfile %s is not a normal file, it will not be modified",
 					    nodename);
+					goto authprint_done;
 				}
-			} else {	/* file 'nodename' does not exist */
-				fp = fopen(nodename, "w");
-				fprintf(fp, "%s:%d\n",
-					pwd->pw_name, mypid);
-				fclose(fp);
-				if (chown(nodename, pwd->pw_uid, -1) < 0)
-					LOG(log_error,
-					    logtype_afpd,
-					    "could not chown %s (%s)", nodename, strerror(errno));
+				unlink(nodename);
 			}
+			fd = open(nodename,
+				  O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW,
+				  0666);
+			if (fd < 0) {
+				LOG(log_error, logtype_afpd,
+				    "could not create print authfile %s (%s)",
+				    nodename, strerror(errno));
+				goto authprint_done;
+			}
+			if (fchown(fd, pwd->pw_uid, -1) < 0)
+				LOG(log_error,
+				    logtype_afpd,
+				    "could not chown %s (%s)", nodename,
+				    strerror(errno));
+			if ((fp = fdopen(fd, "w")) == NULL) {
+				close(fd);
+				goto authprint_done;
+			}
+			fprintf(fp, "%s:%d\n", pwd->pw_name, mypid);
+			fclose(fp);
 		}		/* if (addr_net && addr_node ) */
 	}			/* if (options->authprintdir) */
+      authprint_done:
 
 	if (set_groups(obj, pwd) != 0)
 		return AFPERR_BADUAM;
@@ -822,12 +839,13 @@ int afp_logincont(AFPObj * obj, char *ibuf, size_t ibuflen, char *rbuf,
 int afp_logout(AFPObj * obj, char *ibuf _U_, size_t ibuflen _U_,
 	       char *rbuf _U_, size_t *rbuflen)
 {
-	DSI *dsi = (DSI *) (obj->handle);
-
+	/* obj->handle is an ASP session here, never a DSI one: the DSI
+	 * "logged out" flag of upstream must not be written through it
+	 * (it lies far beyond the end of struct ASP). The client closes
+	 * the ASP session after the reply. */
 	LOG(log_note, logtype_afpd, "AFP logout by %s", obj->username);
 	of_close_all_forks();
 	close_all_vol();
-	dsi->flags = DSI_AFP_LOGGED_OUT;
 	*rbuflen = 0;
 	return AFP_OK;
 }

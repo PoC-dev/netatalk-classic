@@ -634,7 +634,9 @@ int main(int argc, char *argv[])
 		 *  checks for buffer overruns. The client libatalk side does it too
 		 *  before handing the dir path over but who trusts clients?
 		 */
-		if (!len || len + DBHOMELEN + 2 > MAXPATHLEN) {
+		/* len is a signed int from the socket: reject negative
+		 * values, which readt() would take as a huge size_t */
+		if (len <= 0 || len > MAXPATHLEN - DBHOMELEN - 2) {
 			LOG(log_error, logtype_cnid,
 			    "wrong len parameter: %d", len);
 			goto loop_end;

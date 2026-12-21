@@ -270,7 +270,7 @@ static void arp_set(uint32_t ip, struct sockaddr_at *sat)
 static void arp_input(struct sockaddr_at *sat, char *buffer, int len)
 {
 	struct nbpnve *nve;
-	char s[32];
+	char s[NBPSTRLEN + 1];	/* nn_objlen goes up to NBPSTRLEN */
 	uint32_t ip;
 
 	while ((nve = nbp_parse_lkup_repl(buffer, len)) != NULL) {
@@ -519,14 +519,21 @@ static int init_ip(uint32_t net, uint32_t mask, uint32_t nameserver)
 }
 
 
-static void add_zones(short n, char *buf)
+/* The zone count and the length bytes come from the network: stay within
+ * the received reply (end) and within s[]. */
+static void add_zones(short n, char *buf, const char *end)
 {
-	char s[32];
-	for (; n--; buf += (*buf) + 1) {
+	char s[NBPSTRLEN + 1];
+	unsigned char zlen;
+
+	for (; n-- > 0 && buf < end; buf += zlen + 1) {
+		zlen = (unsigned char) *buf;
+		if (zlen > NBPSTRLEN || buf + 1 + zlen > end)
+			break;
 		if (gDebug & DEBUG_MACIP)
-			printf("add_zones: %.*s\n", *buf, buf + 1);
-		bcopy(buf + 1, s, *buf);
-		s[(int) *buf] = 0;
+			printf("add_zones: %.*s\n", zlen, buf + 1);
+		bcopy(buf + 1, s, zlen);
+		s[zlen] = 0;
 		if (gZones.n < MAXZONES)
 			gZones.z[gZones.n++] = strdup(s);
 	}
@@ -601,11 +608,16 @@ static int get_zones(void)
 			return -1;
 		}
 
+		if (iov.iov_len < 4)
+			break;	/* no ZIP reply header */
 		bcopy(&((char *) iov.iov_base)[2], &temp, 2);
 		temp = ntohs(temp);
 
-		add_zones(temp, iov.iov_base + 4);
+		add_zones(temp, (char *) iov.iov_base + 4,
+			  (char *) iov.iov_base + iov.iov_len);
 
+		if (temp <= 0)
+			break;	/* would ask for the same index forever */
 		index += temp;
 	} while (!((char *) iov.iov_base)[0]);
 

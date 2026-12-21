@@ -196,8 +196,9 @@ char *set_name(const struct vol *vol, char *data, cnid_t pid, char *name,
  *
  * 1. Get the objects CNID as stored in its adouble file
  * 2. Get the objects CNID from the database
- * 3. If there's a problem with a "dbd" database, fallback to "tdb" in memory
- * 4. In case 2 and 3 differ, store 3 in the adouble file
+ * 3. If there's a problem with a "dbd" database, report it (there is no
+ *    in-memory "tdb" fallback in netatalk-classic)
+ * 4. In case 1 and 2 differ, store 2 in the adouble file
  *
  * @param vol    (rw) volume
  * @param adp    (rw) adouble struct of object upath, might be NULL
@@ -215,7 +216,6 @@ uint32_t get_id(struct vol *vol,
 	u_int32_t adcnid;
 	u_int32_t dbcnid = CNID_INVALID;
 
-      restart:
 	if (vol->v_cdb != NULL) {
 		/* prime aint with what we think is the cnid, set did to zero for
 		   catching moved files */
@@ -236,47 +236,26 @@ uint32_t get_id(struct vol *vol,
 				afp_errno = AFPERR_PARAM;
 				goto exit;
 			default:
-				/* Close CNID backend if "dbd" and switch to temp in-memory "tdb" */
-				/* we have to do it here for "dbd" because it uses "lazy opening" */
-				/* In order to not end in a loop somehow with goto restart below  */
-				/*  */
-				if (first && (strcmp(vol->v_cnidscheme, "dbd") == 0)) {	/* (3) */
-					cnid_close(vol->v_cdb);
-					free(vol->v_cnidscheme);
-					vol->v_cnidscheme = strdup("tdb");
-
-					int flags = CNID_FLAG_MEMORY;
-					if ((vol->v_flags & AFPVOL_NODEV)) {
-						flags |= CNID_FLAG_NODEV;
-					}
+				/*
+				 * Upstream closed the "dbd" backend here and
+				 * reopened the volume with the in-memory "tdb"
+				 * backend. netatalk-classic does not build
+				 * "tdb", so that cnid_open() always failed and
+				 * left vol->v_cdb NULL, and the next CNID call
+				 * (e.g. cnid_resolve() in dirlookup()) crashed
+				 * the session. Keep the "dbd" handle instead:
+				 * it reconnects to cnid_dbd on its next use.
+				 */
+				if (first) {
 					LOG(log_error, logtype_afpd,
-					    "Reopen volume %s using in memory temporary CNID DB.",
-					    vol->v_path);
-					vol->v_cdb =
-					    cnid_open(vol->v_path,
-						      vol->v_umask, "tdb",
-						      flags, NULL, NULL);
-					if (vol->v_cdb) {
-						vol->v_flags &=
-						    ~AFPVOL_CACHE;
-						if (!
-						    (vol->
-						     v_flags & AFPVOL_TM))
-						{
-							vol->v_flags |=
-							    AFPVOL_RO;
-							setmessage
-							    ("Something wrong with the volume's CNID DB, using temporary CNID DB instead."
-							     "Check server messages for details. Switching to read-only mode.");
-							kill(getpid(),
-							     SIGUSR2);
-						}
-						goto restart;	/* now try again with the temp CNID db */
-					} else {
-						setmessage
-						    ("Something wrong with the volume's CNID DB, using temporary CNID DB failed too!"
-						     "Check server messages for details, can't recover from this state!");
-					}
+					    "get_id(%s): CNID backend \"%s\" failed, check cnid_metad/cnid_dbd",
+					    vol->v_path, vol->v_cnidscheme);
+#ifdef SERVERTEXT
+					setmessage
+					    ("Something wrong with the volume's CNID DB. "
+					     "Check server messages for details.");
+					kill(getpid(), SIGUSR2);
+#endif
 				}
 				afp_errno = AFPERR_MISC;
 				goto exit;

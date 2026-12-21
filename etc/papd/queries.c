@@ -293,7 +293,7 @@ void cq_font_answer(char *start, char *stop, struct papfile *out)
 		q = buf;
 		while (*p != ' ' && *p != '\t' &&
 		       *p != '\n' && *p != '\r' && p < stop
-		       && count < sizeof(buf)) {
+		       && count < sizeof(buf) - 1) {	/* room for the NUL */
 			*q++ = *p++;
 			count++;
 		}

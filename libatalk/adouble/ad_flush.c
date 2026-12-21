@@ -126,6 +126,15 @@ int ad_copy_header(struct adouble *add, struct adouble *ads)
 			continue;
 		}
 
+		/* the forks are not part of the header buffer (the
+		 * resource fork "length" is the fork size), and a source
+		 * entry must not be copied past the end of either buffer */
+		if (eid == ADEID_DFORK || eid == ADEID_RFORK
+		    || len > sizeof(ads->ad_data) - ads->ad_eid[eid].ade_off
+		    || len > sizeof(add->ad_data) - add->ad_eid[eid].ade_off) {
+			continue;
+		}
+
 		ad_setentrylen(add, eid, len);
 		memcpy(ad_entry(add, eid), ad_entry(ads, eid), len);
 	}

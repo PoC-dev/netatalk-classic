@@ -513,6 +513,51 @@ static int ad_convert(struct adouble *ad, const char *path)
 /* -------------------------------------
    read in the entries
 */
+/*
+ * Number of bytes netatalk itself may write at the offset of an entry,
+ * regardless of the entry length recorded in the file (ad_setname(),
+ * ad_setattr(), memcpy() of Finder info or comments, ...).
+ */
+static u_int32_t ad_entry_writesize(u_int32_t eid)
+{
+	switch (eid) {
+	case ADEID_NAME:
+		return ADEDLEN_NAME;
+	case ADEID_COMMENT:
+		return ADEDLEN_COMMENT;
+	case ADEID_FILEI:
+		return ADEDLEN_FILEI;
+	case ADEID_FILEDATESI:
+		return ADEDLEN_FILEDATESI;
+	case ADEID_FINDERI:
+		return ADEDLEN_FINDERI;
+	case ADEID_MACFILEI:
+		return ADEDLEN_MACFILEI;
+	case ADEID_PRODOSFILEI:
+		return ADEDLEN_PRODOSFILEI;
+	case ADEID_MSDOSFILEI:
+		return ADEDLEN_MSDOSFILEI;
+	case ADEID_SHORTNAME:
+		return ADEDLEN_SHORTNAME;
+	case ADEID_AFPFILEI:
+		return ADEDLEN_AFPFILEI;
+	case ADEID_DID:
+		return ADEDLEN_DID;
+#if AD_VERSION == AD_VERSION2
+	case ADEID_PRIVDEV:
+		return ADEDLEN_PRIVDEV;
+	case ADEID_PRIVINO:
+		return ADEDLEN_PRIVINO;
+	case ADEID_PRIVSYN:
+		return ADEDLEN_PRIVSYN;
+	case ADEID_PRIVID:
+		return ADEDLEN_PRIVID;
+#endif
+	default:
+		return 0;
+	}
+}
+
 static void parse_entries(struct adouble *ad, char *buf,
 			  u_int16_t nentries, size_t valid_data_len)
 {
@@ -534,9 +579,14 @@ static void parse_entries(struct adouble *ad, char *buf,
 		/* Entries must lie within the data actually read from disk
 		 * (valid_data_len), not merely within the buffer, otherwise
 		 * we would trust stale buffer contents. The resource fork
-		 * entry may extend past the header, as it is stored last. */
+		 * entry may extend past the header, as it is stored last.
+		 * Also, the fixed size netatalk writes at an entry's offset
+		 * (e.g. a 32 byte Finder info or a 199 byte comment) must fit
+		 * into ad_data even if the file declares a shorter entry,
+		 * or a crafted header would let those writes run past it. */
 		if (eid && eid < ADEID_MAX && off < sizeof(ad->ad_data) &&
-		    ((off <= valid_data_len && len <= valid_data_len - off)
+		    ((off <= valid_data_len && len <= valid_data_len - off &&
+		      ad_entry_writesize(eid) <= sizeof(ad->ad_data) - off)
 		     || eid == ADEID_RFORK)) {
 			ad->ad_eid[eid].ade_off = off;
 			ad->ad_eid[eid].ade_len = len;

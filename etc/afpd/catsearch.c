@@ -900,6 +900,7 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	u_int16_t flags;
 	char tmppath[256];
 	char *uname = NULL;
+	unsigned char *ibuf_end = (unsigned char *) ibuf + ibuflen;
 
 	*rbuflen = 0;
 
@@ -1055,17 +1056,24 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	/* UTF8 Name */
 	if (c1.rbitmap & (1 << FILPBIT_PDINFO)) {
 
-		/* offset */
+		/* offset: comes from the client, so the name it points
+		 * to must lie within the request */
+		if (spec1 + sizeof(namelen) > ibuf_end)
+			return AFPERR_PARAM;
 		memcpy(&namelen, spec1, sizeof(namelen));
 		namelen = ntohs(namelen);
 
 		spec1 = bspec1 + namelen + 4;	/* Skip Unicode Hint */
+		if (spec1 + sizeof(namelen) > ibuf_end)
+			return AFPERR_PARAM;
 
 		/* length */
 		memcpy(&namelen, spec1, sizeof(namelen));
 		namelen = ntohs(namelen);
 		if (namelen > UTF8FILELEN_EARLY)	/* Safeguard */
 			namelen = UTF8FILELEN_EARLY;
+		if (spec1 + sizeof(namelen) + namelen > ibuf_end)
+			return AFPERR_PARAM;
 
 		memcpy(c1.utf8name, spec1 + 2, namelen);
 		c1.utf8name[namelen] = 0;
