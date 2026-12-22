@@ -31,6 +31,25 @@
 
 /* Forward Declarations */
 static void updatestatus(char *s, int len);
+
+/*
+ * Length of the Pascal status string in a Status reply of rlen bytes: the
+ * length byte is at offset 8, the string follows.  Clamped to what was
+ * received, so a short or bogus reply cannot make us read or copy too much.
+ */
+static int status_len(const char *buf, size_t rlen)
+{
+	size_t len;
+
+	if (rlen < 9) {
+		return 0;
+	}
+	len = (unsigned char) buf[8];
+	if (len > rlen - 9) {
+		len = rlen - 9;
+	}
+	return (int) len;
+}
 static int send_file(int fd, ATP atp, int lastfile);
 
 static void usage(char *path)
@@ -257,7 +276,8 @@ int main(int ac, char **av)
 	}
 
 	while (waitforidle) {
-		char st_buf[1024];	/* XXX too big */
+		char st_buf[256];
+		int stlen;
 
 		cbuf[0] = 0;
 		cbuf[1] = PAP_SENDSTATUS;
@@ -285,17 +305,10 @@ int main(int ac, char **av)
 			continue;
 		}
 
-#ifndef NONZEROSTATUS
 		/*
-		 * The stinking LaserWriter IINTX puts crap in this
-		 * field.
+		 * Byte 0 of a Status reply is unused (Inside AppleTalk); the
+		 * LaserWriter II NTX puts garbage there.  Check the function only.
 		 */
-		if (((char *) rniov[0].iov_base)[0] != 0) {
-			fprintf(stderr, "Bad status response!\n");
-			exit(1);
-		}
-#endif				/* NONZEROSTATUS */
-
 		if (((char *) rniov[0].iov_base)[1] != PAP_STATUS ||
 		    atpb.atp_rresiovcnt != 1) {
 			fprintf(stderr, "Bad status response!\n");
@@ -306,14 +319,13 @@ int main(int ac, char **av)
 			printf("< STATUS\n"), fflush(stdout);
 		}
 
-		memcpy(st_buf, (char *) rniov[0].iov_base + 9,
-		       ((char *) rniov[0].iov_base)[8]);
-		st_buf[(int) ((char *) rniov[0].iov_base)[8]] = '\0';
+		stlen = status_len(rniov[0].iov_base, rniov[0].iov_len);
+		memcpy(st_buf, (char *) rniov[0].iov_base + 9, stlen);
+		st_buf[stlen] = '\0';
 		if (strstr(st_buf, "idle") != NULL) {
 			waitforidle = 0;
 		} else {
-			updatestatus((char *) rniov[0].iov_base + 9,
-				     ((char *) rniov[0].iov_base)[8]);
+			updatestatus((char *) rniov[0].iov_base + 9, stlen);
 			sleep(5);
 		}
 	}
@@ -367,7 +379,7 @@ int main(int ac, char **av)
 		}
 
 		/* sanity */
-		if (iov.iov_len < 8 || (unsigned char) rbuf[0] != connid ||
+		if (iov.iov_len < 9 || (unsigned char) rbuf[0] != connid ||
 		    rbuf[1] != PAP_OPENREPLY) {
 			fprintf(stderr, "Bad response!\n");
 			continue;	/* This is weird, since TIDs must match... */
@@ -883,17 +895,10 @@ static int send_file(int fd, ATP atp, int lastfile)
 				continue;
 			}
 
-#ifndef NONZEROSTATUS
 			/*
-			 * The stinking LaserWriter IINTX puts crap in this
-			 * field.
+			 * Byte 0 of a Status reply is unused (Inside AppleTalk); the
+			 * LaserWriter II NTX puts garbage there.  Check the function only.
 			 */
-			if (((char *) rniov[0].iov_base)[0] != 0) {
-				fprintf(stderr, "Bad status response!\n");
-				exit(1);
-			}
-#endif				/* NONZEROSTATUS */
-
 			if (((char *) rniov[0].iov_base)[1] != PAP_STATUS
 			    || atpb.atp_rresiovcnt != 1) {
 				fprintf(stderr, "Bad status response!\n");
@@ -920,7 +925,8 @@ static int send_file(int fd, ATP atp, int lastfile)
 #endif				/* FUCKED */
 
 			updatestatus((char *) rniov[0].iov_base + 9,
-				     ((char *) rniov[0].iov_base)[8]);
+				     status_len(rniov[0].iov_base,
+						rniov[0].iov_len));
 		}
 	}
 }
