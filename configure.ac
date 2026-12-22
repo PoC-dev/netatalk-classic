@@ -711,7 +711,6 @@ AC_OUTPUT([Makefile
 	contrib/printing/Makefile
 	contrib/shell_utils/Makefile
 	contrib/shell_utils/apple_dump
-	contrib/shell_utils/asip-status.pl
 	contrib/timelord/Makefile
 	contrib/a2boot/Makefile
 	distrib/Makefile
@@ -754,8 +753,6 @@ AC_OUTPUT([Makefile
 	man/man8/Makefile
 	sys/Makefile
 	sys/netatalk/Makefile
-	test/Makefile
-	test/afpd/Makefile
 	],
 	[chmod a+x distrib/config/netatalk-config contrib/shell_utils/apple_*]
 )

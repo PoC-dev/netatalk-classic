@@ -34,7 +34,6 @@
 #include <atalk/bstradd.h>
 #include <atalk/ftw.h>
 #include <atalk/globals.h>
-#include <atalk/fce_api.h>
 #include <atalk/errchk.h>
 
 #ifdef CNID_DB
@@ -174,12 +173,12 @@ static void volfree(struct vol_option *options,
 /*
  * Handle variable substitutions. here's what we understand:
  * $b   -> basename of path
- * $c   -> client ip/appletalk address
+ * $c   -> client appletalk address (net.node)
  * $d   -> volume pathname on server
  * $f   -> full name (whatever's in the gecos field)
  * $g   -> group
  * $h   -> hostname
- * $i   -> client ip/appletalk address without port
+ * $i   -> client appletalk network number
  * $s   -> server name (hostname if it doesn't exist)
  * $u   -> username (guest is usually nobody)
  * $v   -> volume name or basename if null
@@ -1498,8 +1497,6 @@ static int getvolspace(struct vol *vol,
 	*btotal = MIN(*xbtotal, maxsize);
 	return (AFP_OK);
 }
-
-#define FCE_TM_DELTA 10		/* send notification every 10 seconds */
 
 /* -----------------------
  * set volume creation date

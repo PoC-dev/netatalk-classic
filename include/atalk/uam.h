@@ -36,14 +36,10 @@
 #define UAM_OPTION_RANDNUM      (1 << 4) /* request a random number */
 #define UAM_OPTION_HOSTNAME     (1 << 5) /* get host name */
 #define UAM_OPTION_COOKIE       (1 << 6) /* cookie handle */
-#define UAM_OPTION_PROTOCOL	(1 << 7) /* DSI or ASP */
-#define UAM_OPTION_CLIENTNAME   (1 << 8) /* get client IP address */
-#define UAM_OPTION_KRB5SERVICE  (1 << 9) /* service name for krb5 principal */
+#define UAM_OPTION_PROTOCOL	(1 << 7) /* always ASP */
 #define UAM_OPTION_MACCHARSET   (1 << 10) /* mac charset handle */
 #define UAM_OPTION_UNIXCHARSET  (1 << 11) /* unix charset handle */
-#define UAM_OPTION_SESSIONINFO  (1 << 12) /* unix charset handle */
-#define UAM_OPTION_KRB5REALM    (1 << 13) /* krb realm */
-#define UAM_OPTION_FQDN         (1 << 14) /* fully qualified name */
+#define UAM_OPTION_SESSIONINFO  (1 << 12) /* session info (random session key) */
 
 /* some password options. you pass these in the length parameter and
  * get back the corresponding option. not all of these are implemented. */
@@ -64,17 +60,10 @@ struct uam_export {
 };
 
 #define SESSIONKEY_LEN  64
-#define SESSIONTOKEN_LEN 8
 
 struct session_info {
   void    *sessionkey;          /* random session key */
   size_t  sessionkey_len;
-  void    *cryptedkey;		/* kerberos/gssapi crypted key */
-  size_t  cryptedkey_len;
-  void    *sessiontoken;        /* session token sent to the client on FPGetSessionToken*/
-  size_t  sessiontoken_len;
-  void    *clientid;          /* whole buffer cotaining eg idlen, id and boottime */
-  size_t  clientid_len;
 };
 
 /* register and unregister uams with these functions */

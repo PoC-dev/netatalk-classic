@@ -22,7 +22,7 @@
 afpd \- Apple Filing Protocol daemon
 .SH "SYNOPSIS"
 .HP \w'\fBafpd\fR\fB\fR\fBafpd\fR\fB\fR\ 'u
-\fBafpd\fR\fB\fR [\-duptDTI] [\-f\ \fIdefaultvolumes\fR] [\-s\ \fIsystemvolumes\fR] [\-n\ \fInbpname\fR] [\-c\ \fImaxconnections\fR] [\-g\ \fIguest\fR] [\-P\ \fIpidfile\fR] [\-S\ \fIport\fR] [\-L\ \fImessage\fR] [\-F\ \fIconfigfile\fR] [\-U\ \fIuams\fR] [\-m\ \fIumask\fR]
+\fBafpd\fR\fB\fR [\-duptI] [\-f\ \fIdefaultvolumes\fR] [\-s\ \fIsystemvolumes\fR] [\-n\ \fInbpname\fR] [\-c\ \fImaxconnections\fR] [\-g\ \fIguest\fR] [\-P\ \fIpidfile\fR] [\-L\ \fImessage\fR] [\-F\ \fIconfigfile\fR] [\-U\ \fIuams\fR] [\-m\ \fIumask\fR]
 .br
 \fBafpd\fR\fB\fR \-v | \-V | \-h 
 .SH "DESCRIPTION"
@@ -67,18 +67,6 @@ Allows clients to change their passwords\&. (Equivalent to
 \fB\-setpassword\fR
 in
 afpd\&.conf\&.)
-.RE
-.PP
-\-D
-.RS 4
-Do not serve AFP over DDP (AppleTalk)\&. As this is the only transport of netatalk\-classic,
-\fBafpd\fR
-then offers no service at all\&. Not useful in normal operation\&.
-.RE
-.PP
-\-T
-.RS 4
-Accepted for compatibility with Netatalk 2\&.x (where it disabled AFP over TCP/IP); has no effect\&.
 .RE
 .PP
 \-v
@@ -158,11 +146,6 @@ Specifies the name of the guest account\&. The default is \'\fInobody\fR\'\&.
 Specifies the file in which
 \fBafpd\fR
 stores its process id\&.
-.RE
-.PP
-\-S \fIport\fR
-.RS 4
-Accepted for compatibility with Netatalk 2\&.x (TCP port for AFP over TCP/IP); has no effect\&.
 .RE
 .PP
 \-L \fImessage\fR

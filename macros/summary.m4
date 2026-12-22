@@ -31,12 +31,6 @@ AC_DEFUN([AC_NETATALK_CONFIG_SUMMARY], [
 	if test "x$neta_cv_have_openssl" = "xyes"; then
 		AC_MSG_RESULT([         RANDNUM (afppasswd)])
 	fi
-	if test x"$netatalk_cv_build_krb5_uam" = x"yes"; then
-		AC_MSG_RESULT([         Kerberos V])
-	fi
-	if test x"$compile_kerberos" = x"yes"; then
-		AC_MSG_RESULT([         Kerberos IV])
-	fi
 	if test x"$compile_pgp" = x"yes"; then
 		AC_MSG_RESULT([         PGP])
 	fi
@@ -86,19 +80,9 @@ AC_DEFUN([AC_NETATALK_LIBS_SUMMARY], [
 		AC_MSG_RESULT([        LIBS   = $PAM_LIBS])
 		AC_MSG_RESULT([        CFLAGS = $PAM_CFLAGS])
 	fi
-	if test x"$netatalk_cv_use_pam" = x"yes"; then
-		AC_MSG_RESULT([    WRAP:])
-		AC_MSG_RESULT([        LIBS   = $WRAP_LIBS])
-		AC_MSG_RESULT([        CFLAGS = $WRAP_CFLAGS])
-	fi
 	if test x"$bdb_required" = x"yes"; then
 		AC_MSG_RESULT([    BDB:])
 		AC_MSG_RESULT([        LIBS   = $BDB_LIBS])
 		AC_MSG_RESULT([        CFLAGS = $BDB_CFLAGS])
-	fi
-	if test x"$netatalk_cv_build_krb5_uam" = x"yes"; then
-		AC_MSG_RESULT([    GSSAPI:])
-		AC_MSG_RESULT([        LIBS   = $GSSAPI_LIBS])
-		AC_MSG_RESULT([        CFLAGS = $GSSAPI_CFLAGS])
 	fi
 ])

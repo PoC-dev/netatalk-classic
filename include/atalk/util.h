@@ -151,17 +151,12 @@ extern int lock_reg(int fd, int cmd, int type, off_t offest, int whence, off_t l
 extern int setnonblock(int fd, int cmd);
 extern ssize_t readt(int socket, void *data, const size_t length, int setnonblocking, int timeout);
 extern ssize_t writet(int socket, void *data, const size_t length, int setnonblocking, int timeout);
-extern const char *getip_string(const struct sockaddr *sa);
-extern unsigned int getip_port(const struct sockaddr *sa);
-extern void apply_ip_mask(struct sockaddr *ai, int maskbits);
-extern int compare_ip(const struct sockaddr *sa1, const struct sockaddr *sa2);
 
 /* Structures and functions dealing with dynamic pollfd arrays */
-enum fdtype {IPC_FD, LISTEN_FD, DISASOCIATED_IPC_FD};
+enum fdtype {LISTEN_FD};
 struct polldata {
-    enum fdtype fdtype; /* IPC fd or listening socket fd                 */
-    void *data;         /* pointer to AFPconfig for listening socket and *
-                         * pointer to afp_child_t for IPC fd             */
+    enum fdtype fdtype; /* listening socket fd                           */
+    void *data;         /* pointer to AFPconfig for listening socket     */
 };
 
 extern void fdset_add_fd(int maxconns,

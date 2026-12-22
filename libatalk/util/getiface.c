@@ -22,7 +22,6 @@
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <netinet/in.h>
-#include <netinet/tcp.h>
 #include <net/if.h>
 #include <errno.h>
 

@@ -26,12 +26,6 @@ static const struct afp_versions  afp_versions[] = {
     { "AFPVersion 2.0", 20 },
     { "AFPVersion 2.1", 21 },
     { "AFP2.2", 22 },
-#if defined(NUKE_DSI)
-    { "AFPX03", 30 },
-    { "AFP3.1", 31 },
-    { "AFP3.2", 32 },
-    { "AFP3.3", 33 }
-#endif
 };
 
 /* for GetUserInfo */
@@ -54,8 +48,5 @@ int afp_logincont (AFPObj *obj, char *ibuf, size_t ibuflen, char *rbuf,  size_t 
 int afp_changepw (AFPObj *obj, char *ibuf, size_t ibuflen, char *rbuf,  size_t *rbuflen);
 int afp_logout (AFPObj *obj, char *ibuf, size_t ibuflen, char *rbuf,  size_t *rbuflen);
 int afp_getuserinfo (AFPObj *obj, char *ibuf, size_t ibuflen, char *rbuf,  size_t *rbuflen);
-int afp_getsession (AFPObj *obj, char *ibuf, size_t ibuflen, char *rbuf,  size_t *rbuflen);
-int afp_disconnect (AFPObj *obj, char *ibuf, size_t ibuflen, char *rbuf,  size_t *rbuflen);
-int afp_zzz (AFPObj *obj, char *ibuf, size_t ibuflen, char *rbuf,  size_t *rbuflen);
 
 #endif /* auth.h */

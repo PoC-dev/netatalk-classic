@@ -30,7 +30,6 @@
 #include <atalk/paths.h>
 #include <atalk/util.h>
 #include <atalk/server_child.h>
-#include <atalk/server_ipc.h>
 #include <atalk/globals.h>
 
 #include "afp_config.h"
@@ -54,7 +53,6 @@ static struct pollfd *fdset;
 static struct polldata *polldata;
 static int fdset_size;		/* current allocated size */
 static int fdset_used;		/* number of used elements */
-static int disasociated_ipc_fd;	/* disasociated sessions uses this fd for IPC */
 
 /* This is registered with atexit() */
 static void afp_exit(void)
@@ -73,18 +71,12 @@ static void fd_set_listening_sockets(void)
 	AFPConfig *config;
 
 	for (config = configs; config; config = config->next) {
-		if (config->fd < 0)	/* for proxies */
+		if (config->fd < 0)
 			continue;
 		fdset_add_fd(default_options.connections + AFP_LISTENERS +
 			     FDSET_SAFETY, &fdset, &polldata, &fdset_used,
 			     &fdset_size, config->fd, LISTEN_FD, config);
 	}
-
-	if (default_options.flags & OPTION_KEEPSESSIONS)
-		fdset_add_fd(default_options.connections + AFP_LISTENERS +
-			     FDSET_SAFETY, &fdset, &polldata, &fdset_used,
-			     &fdset_size, disasociated_ipc_fd,
-			     DISASOCIATED_IPC_FD, NULL);
 }
 
 static void fd_reset_listening_sockets(void)
@@ -92,15 +84,11 @@ static void fd_reset_listening_sockets(void)
 	AFPConfig *config;
 
 	for (config = configs; config; config = config->next) {
-		if (config->fd < 0)	/* for proxies */
+		if (config->fd < 0)
 			continue;
 		fdset_del_fd(&fdset, &polldata, &fdset_used, &fdset_size,
 			     config->fd);
 	}
-
-	if (default_options.flags & OPTION_KEEPSESSIONS)
-		fdset_del_fd(&fdset, &polldata, &fdset_used, &fdset_size,
-			     disasociated_ipc_fd);
 }
 
 /* ------------------ */
@@ -120,19 +108,10 @@ static void afp_goaway(int sig)
 			    "AFP Server shutting down on SIGTERM");
 			break;
 		case SIGQUIT:
-			if (default_options.flags & OPTION_KEEPSESSIONS) {
-				LOG(log_note, logtype_afpd,
-				    "AFP Server shutting down on SIGQUIT, NOT disconnecting clients");
-			} else {
-				LOG(log_note, logtype_afpd,
-				    "AFP Server shutting down on SIGQUIT");
-				sig = SIGTERM;
-			}
+			LOG(log_note, logtype_afpd,
+			    "AFP Server shutting down on SIGQUIT");
 			break;
 		}
-		if (server_children)
-			server_child_kill(server_children, CHILD_DSIFORK,
-					  sig);
 
 		for (config = configs; config; config = config->next)
 			if (config->server_cleanup)
@@ -145,10 +124,6 @@ static void afp_goaway(int sig)
 		nologin++;
 		auth_unload();
 		LOG(log_info, logtype_afpd, "disallowing logins");
-
-		if (server_children)
-			server_child_kill(server_children, CHILD_DSIFORK,
-					  sig);
 		break;
 
 	case SIGHUP:
@@ -169,7 +144,6 @@ static void afp_goaway(int sig)
 
 static void child_handler(void)
 {
-	int fd;
 	int status, i;
 	pid_t pid;
 
@@ -179,13 +153,8 @@ static void child_handler(void)
 
 	while ((pid = waitpid(WAIT_ANY, &status, WNOHANG)) > 0) {
 		for (i = 0; i < server_children->nforks; i++) {
-			if ((fd =
-			     server_child_remove(server_children, i,
-						 pid)) != -1) {
-				fdset_del_fd(&fdset, &polldata,
-					     &fdset_used, &fdset_size, fd);
+			if (server_child_remove(server_children, i, pid) == 0)
 				break;
-			}
 		}
 
 		if (WIFEXITED(status)) {
@@ -267,7 +236,7 @@ int main(int ac, char **av)
 
 	atexit(afp_exit);
 
-	/* install child handler for asp and dsi. we do this before afp_goaway
+	/* install child handler for asp. we do this before afp_goaway
 	 * as afp_goaway references stuff from here. 
 	 * XXX: this should really be setup after the initial connections. */
 	if (!
@@ -385,26 +354,16 @@ int main(int ac, char **av)
 	/* Register CNID  */
 	cnid_init();
 
-	/* watch atp, dsi sockets and ipc parent/child file descriptor. */
-
-	if (default_options.flags & OPTION_KEEPSESSIONS) {
-		LOG(log_note, logtype_afpd,
-		    "Activating continous service");
-		disasociated_ipc_fd = ipc_server_uds(_PATH_AFP_IPC);
-	}
-
+	/* watch the atp sockets */
 	fd_set_listening_sockets();
 
 	/* set limits */
 	(void) setlimits();
 
-	afp_child_t *child;
-	int recon_ipc_fd;
-	pid_t pid;
 	int saveerrno;
 
 	/* wait for an appleshare connection. parent remains in the loop
-	 * while the children get handled by afp_over_{asp,dsi}.  this is
+	 * while the children get handled by afp_over_asp.  this is
 	 * currently vulnerable to a denial-of-service attack if a
 	 * connection is made without an actual login attempt being made
 	 * afterwards. establishing timeouts for logins is a possible 
@@ -467,122 +426,13 @@ int main(int ac, char **av)
 		for (int i = 0; i < fdset_used; i++) {
 			if (fdset[i].
 			    revents & (POLLIN | POLLERR | POLLHUP)) {
-				switch (polldata[i].fdtype) {
-
-				case LISTEN_FD:
+				if (polldata[i].fdtype == LISTEN_FD) {
 					config =
 					    (AFPConfig *) polldata[i].data;
-					/* config->server_start is afp_config.c:dsi_start() for DSI */
-					if ( (child =
-					      config->server_start(config,
-								 configs,
-								 server_children)))
-					{
-						/* Add IPC fd to select fd set */
-						fdset_add_fd
-						    (default_options.
-						     connections +
-						     AFP_LISTENERS +
-						     FDSET_SAFETY, &fdset,
-						     &polldata,
-						     &fdset_used,
-						     &fdset_size,
-						     child->ipc_fd, IPC_FD,
-						     child);
-					}
-					break;
-
-				case IPC_FD:
-					child =
-					    (afp_child_t *) polldata[i].
-					    data;
-					LOG(log_debug, logtype_afpd,
-					    "main: IPC request from child[%u]",
-					    child->pid);
-
-					if (ipc_server_read
-					    (server_children,
-					     child->ipc_fd) != 0) {
-						fdset_del_fd(&fdset,
-							     &polldata,
-							     &fdset_used,
-							     &fdset_size,
-							     child->
-							     ipc_fd);
-						close(child->ipc_fd);
-						child->ipc_fd = -1;
-						if ((default_options.
-						     flags &
-						     OPTION_KEEPSESSIONS)
-						    && child->
-						    disasociated) {
-							LOG(log_note,
-							    logtype_afpd,
-							    "main: removing reattached child[%u]",
-							    child->pid);
-							server_child_remove
-							    (server_children,
-							     CHILD_DSIFORK,
-							     child->pid);
-						}
-					}
-					break;
-
-				case DISASOCIATED_IPC_FD:
-					LOG(log_debug, logtype_afpd,
-					    "main: IPC reconnect request");
-					if ((recon_ipc_fd =
-					     accept(disasociated_ipc_fd,
-						    NULL, NULL)) == -1) {
-						LOG(log_error,
-						    logtype_afpd,
-						    "main: accept: %s",
-						    strerror(errno));
-						break;
-					}
-					if (readt
-					    (recon_ipc_fd, &pid,
-					     sizeof(pid_t), 0,
-					     1) != sizeof(pid_t)) {
-						LOG(log_error,
-						    logtype_afpd,
-						    "main: readt: %s",
-						    strerror(errno));
-						close(recon_ipc_fd);
-						break;
-					}
-					LOG(log_note, logtype_afpd,
-					    "main: IPC reconnect from pid [%u]",
-					    pid);
-
-					if ((child =
-					     server_child_add
-					     (server_children,
-					      CHILD_DSIFORK, pid,
-					      recon_ipc_fd)) == NULL) {
-						LOG(log_error,
-						    logtype_afpd,
-						    "main: server_child_add");
-						close(recon_ipc_fd);
-						break;
-					}
-					child->disasociated = 1;
-					fdset_add_fd(default_options.
-						     connections +
-						     AFP_LISTENERS +
-						     FDSET_SAFETY, &fdset,
-						     &polldata,
-						     &fdset_used,
-						     &fdset_size,
-						     recon_ipc_fd, IPC_FD,
-						     child);
-					break;
-
-				default:
-					LOG(log_debug, logtype_afpd,
-					    "main: IPC request for unknown type");
-					break;
-				}	/* switch */
+					/* afp_config.c:asp_start() forks a child per session */
+					config->server_start(config, configs,
+							     server_children);
+				}
 			}	/* if */
 		}		/* for (i) */
 	}			/* while (1) */

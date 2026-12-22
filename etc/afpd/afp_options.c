@@ -33,7 +33,6 @@
 #include <atalk/util.h>
 #include <atalk/compat.h>
 #include <atalk/globals.h>
-#include <atalk/fce_api.h>
 
 #include "status.h"
 #include "auth.h"
@@ -47,7 +46,7 @@
 const char *Cnid_srv = "localhost";
 const char *Cnid_port = "4700";
 
-#define OPTIONS "dn:f:s:uc:g:P:ptDS:TL:F:U:hIvVm:"
+#define OPTIONS "dn:f:s:uc:g:P:ptL:F:U:hIvVm:"
 #define LENGTH 512
 
 /* return an option. this uses an internal array, so it's necessary
@@ -112,12 +111,6 @@ void afp_options_free(struct afp_options *opt,
 		free(opt->guest);
 	if (opt->server && (opt->server != save->server))
 		free(opt->server);
-	if (opt->ipaddr && (opt->ipaddr != save->ipaddr))
-		free(opt->ipaddr);
-	if (opt->port && (opt->port != save->port))
-		free(opt->port);
-	if (opt->fqdn && (opt->fqdn != save->fqdn))
-		free(opt->fqdn);
 	if (opt->uampath && (opt->uampath != save->uampath))
 		free(opt->uampath);
 	if (opt->uamlist && (opt->uamlist != save->uamlist))
@@ -126,12 +119,6 @@ void afp_options_free(struct afp_options *opt,
 		free(opt->passwdfile);
 	if (opt->signatureopt && (opt->signatureopt != save->signatureopt))
 		free(opt->signatureopt);
-	if (opt->k5service && (opt->k5service != save->k5service))
-		free(opt->k5service);
-	if (opt->k5realm && (opt->k5realm != save->k5realm))
-		free(opt->k5realm);
-	if (opt->k5keytab && (opt->k5keytab != save->k5keytab))
-		free(opt->k5keytab);
 	if (opt->unixcodepage && (opt->unixcodepage != save->unixcodepage))
 		free(opt->unixcodepage);
 	if (opt->maccodepage && (opt->maccodepage != save->maccodepage))
@@ -143,8 +130,6 @@ void afp_options_free(struct afp_options *opt,
 		free(opt->ntseparator);
 	if (opt->logconfig && (opt->logconfig != save->logconfig))
 		free(opt->logconfig);
-	if (opt->mimicmodel && (opt->mimicmodel != save->mimicmodel))
-		free(opt->mimicmodel);
 	if (opt->adminauthuser
 	    && (opt->adminauthuser != save->adminauthuser))
 		free(opt->adminauthuser);
@@ -165,12 +150,9 @@ void afp_options_init(struct afp_options *options)
 	options->uamlist = "uams_randnum.so,uams_clrtxt.so,uams_guest.so";
 	options->guest = "nobody";
 	options->loginmesg = "";
-	options->transports = AFPTRANS_DDP;	/*  DDP only */
 	options->passwdfile = _PATH_AFPDPWFILE;
 	options->tickleval = 30;
 	options->timeout = 4;	/* 4 tickles = 2 minutes */
-	options->sleep = 10 * 60 * 2;	/* 10 h in 30 seconds tick */
-	options->disconnected = 10 * 60 * 2;	/* 10 h in 30 seconds tick */
 	options->server_notif = 1;
 	options->authprintdir = NULL;
 	options->signatureopt = "auto";
@@ -178,9 +160,6 @@ void afp_options_init(struct afp_options *options)
 #ifdef ADMIN_GRP
 	options->admingid = 0;
 #endif				/* ADMIN_GRP */
-	options->k5service = NULL;
-	options->k5realm = NULL;
-	options->k5keytab = NULL;
 	options->unixcharset = CH_UNIX;
 	options->unixcodepage = "LOCALE";
 	options->maccharset = CH_MAC;
@@ -191,19 +170,14 @@ void afp_options_init(struct afp_options *options)
 	options->dircachesize = DEFAULT_MAX_DIRCACHE_SIZE;
 	options->flags |= OPTION_ACL2MACCESS;
 	options->flags |= OPTION_UUID;
-	options->tcp_sndbuf = 0;	/* 0 means don't change OS default */
-	options->tcp_rcvbuf = 0;	/* 0 means don't change OS default */
-	options->dsireadbuf = 12;
-	options->mimicmodel = NULL;
-	options->fce_fmodwait = 60;	/* put fmod events 60 seconds on hold */
 	options->adminauthuser = NULL;
 }
 
 /* parse an afpd.conf line. i'm doing it this way because it's
  * easy. it is, however, massively hokey. sample afpd.conf:
- * server:AFPServer@zone -loginmesg "blah blah blah" -nodsi 
- * "private machine"@zone2 -noguest -port 11012
- * server2 -nocleartxt -nodsi
+ * server:AFPServer@zone -loginmesg "blah blah blah"
+ * "private machine"@zone2 -uamlist uams_clrtxt.so
+ * server2 -setpassword
  *
  * NOTE: this ignores unknown options 
  */
@@ -226,20 +200,12 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 		options->flags |= OPTION_NOUSERVOL;
 	if (strstr(buf, " -uservol"))
 		options->flags &= ~OPTION_NOUSERVOL;
-	if (strstr(buf, " -proxy"))
-		options->flags |= OPTION_PROXY;
 	if (strstr(buf, " -noicon"))
 		options->flags &= ~OPTION_CUSTOMICON;
 	if (strstr(buf, " -icon"))
 		options->flags |= OPTION_CUSTOMICON;
-	if (strstr(buf, " -advertise_ssh"))
-		options->flags |= OPTION_ANNOUNCESSH;
 	if (strstr(buf, " -noacl2maccess"))
 		options->flags &= ~OPTION_ACL2MACCESS;
-	if (strstr(buf, " -keepsessions")) {
-		default_options.flags |= OPTION_KEEPSESSIONS;
-		options->flags |= OPTION_KEEPSESSIONS;
-	}
 
 	/* passwd bits */
 	if (strstr(buf, " -nosavepassword"))
@@ -251,21 +217,6 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 	if (strstr(buf, " -setpassword"))
 		options->passwdbits |= PASSWD_SET;
 
-#if defined(__OBSOLETE__)
-	/* transports */
-	if (strstr(buf, " -transall"))
-		options->transports = AFPTRANS_ALL;
-	if (strstr(buf, " -notransall"))
-		options->transports = AFPTRANS_NONE;
-	if (strstr(buf, " -tcp"))
-		options->transports |= AFPTRANS_TCP;
-	if (strstr(buf, " -notcp"))
-		options->transports &= ~AFPTRANS_TCP;
-	if (strstr(buf, " -ddp"))
-		options->transports |= AFPTRANS_DDP;
-	if (strstr(buf, " -noddp"))
-		options->transports &= ~AFPTRANS_DDP;
-#endif
 	if (strstr(buf, "-client_polling"))
 		options->server_notif = 0;
 
@@ -325,24 +276,6 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 		}
 	}
 
-	if ((c = getoption(buf, "-sleep"))) {
-		options->disconnected = options->sleep = atoi(c) * 120;
-		if (options->sleep <= 4) {
-			options->disconnected = options->sleep = 4;
-		}
-	}
-
-#if defined(__OBSOLETE__)
-	if ((c = getoption(buf, "-dsireadbuf"))) {
-		options->dsireadbuf = atoi(c);
-		if (options->dsireadbuf < 6)
-			options->dsireadbuf = 6;
-	}
-#endif
-
-	if ((c = getoption(buf, "-server_quantum")))
-		options->server_quantum = strtoul(c, NULL, 0);
-
 	if ((c = getoption(buf, "-volnamelen"))) {
 		options->volnamelen = atoi(c);
 		if (options->volnamelen < 8) {
@@ -383,24 +316,6 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 	}
 #endif				/* ADMIN_GRP */
 
-#if defined(__OBSOLETE__)
-	if ((c = getoption(buf, "-k5service")) && (opt = strdup(c)))
-		options->k5service = opt;
-	if ((c = getoption(buf, "-k5realm")) && (opt = strdup(c)))
-		options->k5realm = opt;
-	if ((c = getoption(buf, "-k5keytab"))) {
-		if (NULL ==
-		    (options->k5keytab =
-		     (char *) malloc(sizeof(char) * (strlen(c) + 14)))) {
-			LOG(log_error, logtype_afpd, "malloc failed");
-			exit(-1);
-		}
-		snprintf(options->k5keytab, strlen(c) + 14,
-			 "KRB5_KTNAME=%s", c);
-		putenv(options->k5keytab);
-		/* setenv( "KRB5_KTNAME", c, 1 ); */
-	}
-#endif
 	if ((c = getoption(buf, "-authprintdir")) && (opt = strdup(c)))
 		options->authprintdir = opt;
 	if ((c = getoption(buf, "-uampath")) && (opt = strdup(c)))
@@ -420,29 +335,10 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 		    Cnid_srv, Cnid_port);
 	}
 
-	if ((c = getoption(buf, "-port")))
-		options->port = strdup(c);
 	if ((c = getoption(buf, "-ddpaddr")))
 		atalk_aton(c, &options->ddpaddr);
 	if ((c = getoption(buf, "-signature")) && (opt = strdup(c)))
 		options->signatureopt = opt;
-
-	/* do a little checking for the domain name. */
-	if ((c = getoption(buf, "-fqdn"))) {
-		char *p = strchr(c, ':');
-		if (p)
-			*p = '\0';
-		if (gethostbyname(c)) {
-			if (p)
-				*p = ':';
-			if ((opt = strdup(c)))
-				options->fqdn = opt;
-		} else {
-			LOG(log_error, logtype_afpd,
-			    "error parsing -fqdn, gethostbyname failed for: %s",
-			    c);
-		}
-	}
 
 	if ((c = getoption(buf, "-unixcodepage"))) {
 		if ((charset_t) - 1 ==
@@ -480,15 +376,6 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 
 	if ((c = getoption(buf, "-dircachesize")))
 		options->dircachesize = atoi(c);
-
-	if ((c = getoption(buf, "-tcpsndbuf")))
-		options->tcp_sndbuf = atoi(c);
-
-	if ((c = getoption(buf, "-tcprcvbuf")))
-		options->tcp_rcvbuf = atoi(c);
-
-	if ((c = getoption(buf, "-mimicmodel")) && (opt = strdup(c)))
-		options->mimicmodel = opt;
 
 	if ((c = getoption(buf, "-adminauthuser")) && (opt = strdup(c)))
 		options->adminauthuser = opt;
@@ -633,10 +520,10 @@ static void show_paths(void)
 static void show_usage(char *name)
 {
 	fprintf(stderr,
-		"Usage:\t%s [-duptDTI] [-f defaultvolumes] [-s systemvolumes] [-n nbpname]\n",
+		"Usage:\t%s [-duptI] [-f defaultvolumes] [-s systemvolumes] [-n nbpname]\n",
 		name);
 	fprintf(stderr,
-		"\t     [-c maxconnections] [-g guest] [-P pidfile] [-S port] [-L message]\n");
+		"\t     [-c maxconnections] [-g guest] [-P pidfile] [-L message]\n");
 	fprintf(stderr, "\t     [-F configfile] [-U uams] [-m umask]\n");
 	fprintf(stderr, "\t%s -h|-v|-V\n", name);
 }
@@ -694,15 +581,6 @@ int afp_options_parse(int ac, char **av, struct afp_options *options)
 			options->passwdbits |= PASSWD_SET;
 			break;
 
-		case 'D':
-			options->transports &= ~AFPTRANS_DDP;
-			break;
-		case 'S':
-			options->port = optarg;
-			break;
-		case 'T':
-			options->transports &= ~AFPTRANS_TCP;
-			break;
 		case 'L':
 			options->loginmesg = optarg;
 			break;

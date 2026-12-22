@@ -179,19 +179,37 @@ Enables or disables the ability of clients to save passwords locally
 .RS 4
 Enables or disables the ability of clients to change their passwords via chooser or the "connect to server" dialog
 .RE
-.SH "TRANSPORT PROTOCOLS"
+.SH "TRANSPORT"
 .PP
-netatalk\-classic serves AFP over AppleTalk (DDP, i\&.e\&. ASP) only; there is no AFP over TCP/IP\&. The transport options of Netatalk 2\&.x,
-\fB\-[no]ddp\fR,
+netatalk\-classic serves AFP over AppleTalk (ASP over DDP) only; there is no AFP over TCP/IP\&.
+.PP
+Options of Netatalk 2\&.x that only made sense with AFP over TCP/IP are silently ignored when they appear in this file:
 \fB\-[no]tcp\fR,
-\fB\-[no]transall\fR
-and
-\fB\-proxy\fR, are ignored\&. To run
-\fBafpd\fR
-without any transport, use
-\fBafpd \-D\fR
-(see
-\fBafpd\fR(8))\&.
+\fB\-[no]ddp\fR,
+\fB\-[no]transall\fR,
+\fB\-proxy\fR,
+\fB\-ipaddr\fR,
+\fB\-port\fR,
+\fB\-fqdn\fR,
+\fB\-server_quantum\fR,
+\fB\-dsireadbuf\fR,
+\fB\-tcprcvbuf\fR,
+\fB\-tcpsndbuf\fR,
+\fB\-advertise_ssh\fR,
+\fB\-slp\fR,
+\fB\-nozeroconf\fR,
+\fB\-mimicmodel\fR,
+\fB\-keepsessions\fR,
+\fB\-sleep\fR,
+the Kerberos options
+\fB\-k5keytab\fR,
+\fB\-k5service\fR,
+\fB\-k5realm\fR
+and the FCE options
+\fB\-fcelistener\fR,
+\fB\-fceevents\fR,
+\fB\-fcecoalesce\fR,
+\fB\-fceholdfmod\fR\&.
 .SH "TRANSPORT OPTIONS"
 .PP
 \-ddpaddr \fI[ddp address]\fR
@@ -203,19 +221,6 @@ Specifies the DDP address of the server\&. The default is to auto\-assign an add
 .RS 4
 Use this instead of the system\'s host name as the server name that is registered via NBP and reported to clients, when the server line does not name the server itself\&.
 .RE
-.PP
-The TCP/IP related options of Netatalk 2\&.x,
-\fB\-advertise_ssh\fR,
-\fB\-fqdn\fR,
-\fB\-ipaddr\fR,
-\fB\-port\fR,
-\fB\-server_quantum\fR,
-\fB\-dsireadbuf\fR,
-\fB\-tcprcvbuf\fR,
-\fB\-tcpsndbuf\fR,
-\fB\-nozeroconf\fR
-and
-\fB\-slp\fR, have no effect in netatalk\-classic\&.
 .SH "MISCELLANEOUS OPTIONS"
 .PP
 \-admingroup \fI[group]\fR
@@ -276,21 +281,11 @@ Specifies the user that guests should use (default is "nobody")\&. The name shou
 [Don\'t] Use the platform\-specific icon\&. Recent Mac OS don\'t display it any longer\&.
 .RE
 .PP
-\-keepsessions
-.RS 4
-Enable "Continuous AFP Service"\&. This means the ability to stop the master afpd process with a SIGQUIT signal, possibly install an afpd update and start the afpd process\&. Existing AFP sessions afpd processes will remain unaffected\&. Technically they will be notified of the master afpd shutdown, sleep 15\-20 seconds and then try to reconnect their IPC channel to the master afpd process\&. If this reconnect fails, the sessions are in an undefined state\&. Therefor it\'s absolutely critical to restart the master process in time!
-.RE
-.PP
 \-loginmesg \fI[message]\fR
 .RS 4
 Sets a message to be displayed when clients logon to the server\&. The message should be in
 \fBunixcodepage\fR
 and should be quoted\&. Extended characters are allowed\&.
-.RE
-.PP
-\-mimicmodel \fImodel\fR
-.RS 4
-Specifies the icon model that appears on clients\&. Defaults to off\&. Examples: RackMac (same as Xserve), PowerBook, PowerMac, Macmini, iMac, MacBook, MacBookPro, MacBookAir, MacPro, AppleTV1,1, AirPort\&.
 .RE
 .PP
 \-noacl2maccess
@@ -301,13 +296,6 @@ Don\'t map filesystem ACLs to effective permissions\&.
 \-nodebug
 .RS 4
 Disables debugging\&.
-.RE
-.PP
-\-sleep \fI[number]\fR
-.RS 4
-AFP 3\&.x waits
-\fInumber\fR
-hours before disconnecting clients in sleep mode\&. Default is 10 hours\&.
 .RE
 .PP
 \-signature { user:<text> | auto }

@@ -12,10 +12,6 @@
 #include <string.h>
 #include <unistd.h>
 #include <ctype.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-
 
 #include <atalk/logger.h>
 #include <atalk/util.h>
@@ -65,7 +61,7 @@ void configfree(AFPConfig * configs, const AFPConfig * config)
 		free(p);
 	}
 
-	/* the master loaded the volumes for zeroconf, get rid of that */
+	/* drop any volumes and extension mappings loaded so far */
 	unload_volumes_and_extmap();
 }
 
@@ -78,8 +74,6 @@ static void asp_cleanup(const AFPConfig * config)
 		    &config->obj.options.ddpaddr);
 }
 
-/* these two are almost identical. it should be possible to collapse them
- * into one with minimal junk. */
 static int asp_start(AFPConfig * config, AFPConfig * configs,
 		     server_child * server_children)
 {
@@ -203,13 +197,11 @@ static AFPConfig *ASPConfigInit(const struct afp_options *options,
 }
 
 
-/* allocate server configurations. this should really store the last
- * entry in config->last or something like that. that would make
- * supporting multiple dsi transports easier. */
+/* allocate the configuration of one server */
 static AFPConfig *AFPConfigInit(struct afp_options *options,
 				const struct afp_options *defoptions)
 {
-	AFPConfig *config = NULL, *next = NULL;
+	AFPConfig *config;
 	unsigned char *refcount;
 
 	if ((refcount = (unsigned char *)
@@ -220,9 +212,7 @@ static AFPConfig *AFPConfigInit(struct afp_options *options,
 		return NULL;
 	}
 
-	/* handle asp transports */
-	if ((options->transports & AFPTRANS_DDP) &&
-	    (config = ASPConfigInit(options, refcount)))
+	if ((config = ASPConfigInit(options, refcount)))
 		config->defoptions = defoptions;
 
 
@@ -231,22 +221,12 @@ static AFPConfig *AFPConfigInit(struct afp_options *options,
 
 	/* load in all the authentication modules. we can load the same
 	   things multiple times if necessary. however, loading different
-	   things with the same names will cause complaints. by not loading
-	   in any uams with proxies, we prevent ddp connections from succeeding.
-	 */
+	   things with the same names will cause complaints. */
 	auth_load(options->uampath, options->uamlist);
 
-	/* this should be able to accept multiple dsi transports. i think
-	 * the only thing that gets affected is the net addresses. */
-	status_init(config, next, options);
+	status_init(config, options);
 
-	/* attach dsi config to tail of asp config */
-	if (config) {
-		config->next = next;
-		return config;
-	}
-
-	return next;
+	return config;
 }
 
 /* fill in the appropriate bits for each interface */
@@ -292,17 +272,11 @@ AFPConfig *configinit(struct afp_options *cmdline)
 		if (!afp_options_parseline(p, &options))
 			continue;
 
-		/* AFPConfigInit can return two linked configs due to DSI and ASP */
 		if (!first) {
 			if ((first = AFPConfigInit(&options, cmdline)))
-				config = first->next ? first->next : first;
-		} else
-		    if ((config->next =
-			 AFPConfigInit(&options, cmdline))) {
-			config =
-			    config->next->next ? config->
-			    next->next : config->next;
-		}
+				config = first;
+		} else if ((config->next = AFPConfigInit(&options, cmdline)))
+			config = config->next;
 	}
 
 #ifdef HAVE_LDAP

@@ -228,8 +228,7 @@ ASP asp_getsession(ASP asp, server_child * server_children,
 			 * ASP packets, we simply send as much as we can.
 			 * Older client versions will most likely not be able to use
 			 * the additional information anyway, like directory services
-			 * or UTF8 server name. A very long fqdn could be a problem,
-			 * we could end up with an invalid address list.
+			 * or UTF8 server name.
 			 */
 			do {
 				iov[iovcnt].iov_base = buf;
@@ -290,7 +289,6 @@ ASP asp_getsession(ASP asp, server_child * server_children,
 					      sat_addr))) == NULL)
 				return NULL;
 
-			int dummy[2];
 			switch ((pid = fork())) {
 			case 0:	/* child */
 				parent_or_child = 1;
@@ -324,8 +322,7 @@ ASP asp_getsession(ASP asp, server_child * server_children,
 			default:	/* parent process */
 				/* we need atomic setting or pb with tickle_handler */
 				if (server_child_add
-				    (children, CHILD_ASPFORK, pid,
-				     (long)dummy)) {
+				    (children, CHILD_ASPFORK, pid)) {
 					if ((asp_ac_tmp =
 					     malloc(sizeof
 						    (struct asp_child))) ==

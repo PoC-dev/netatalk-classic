@@ -976,7 +976,7 @@ exit:
  * Arguments:
  *
  *    vol          (r) current volume
- *    rbuf         (w) DSI reply buffer
+ *    rbuf         (w) reply buffer
  *    rbuflen      (rw) current length of data in reply buffer
  *    uname        (r) filename
  *    oflag        (r) link and create flag
@@ -1036,7 +1036,7 @@ int get_easize(VFS_FUNC_ARGS_EA_GETSIZE)
  * Arguments:
  *
  *    vol          (r) current volume
- *    rbuf         (w) DSI reply buffer
+ *    rbuf         (w) reply buffer
  *    rbuflen      (rw) current length of data in reply buffer
  *    uname        (r) filename
  *    oflag        (r) link and create flag

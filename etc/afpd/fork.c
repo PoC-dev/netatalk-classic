@@ -1248,8 +1248,6 @@ static int write_fork(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 		goto afp_write_err;
 	}
 
-	/* this is yucky, but dsi can stream i/o and asp can't */
-	
 		if (asp_wrtcont(obj->handle, rbuf, rbuflen) < 0) {
 			*rbuflen = 0;
 			LOG(log_error, logtype_afpd,
@@ -1275,9 +1273,6 @@ static int write_fork(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 		   ofork->of_refnum);
 	if (ad_meta_fileno(ofork->of_ad) != -1)	/* META */
 		ofork->of_flags |= AFPFORK_DIRTY;
-
-	/* we have modified any fork, remember until close_fork */
-	ofork->of_flags |= AFPFORK_MODIFIED;
 
 	/* update write count */
 	ofork->of_vol->v_appended +=

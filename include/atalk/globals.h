@@ -36,14 +36,9 @@
 #define OPTION_DEBUG         (1 << 0)
 #define OPTION_USERVOLFIRST  (1 << 1)
 #define OPTION_NOUSERVOL     (1 << 2)
-#define OPTION_PROXY         (1 << 3)
 #define OPTION_CUSTOMICON    (1 << 4)
-#define OPTION_NOSLP         (1 << 5)
-#define OPTION_ANNOUNCESSH   (1 << 6)
 #define OPTION_UUID          (1 << 7)
 #define OPTION_ACL2MACCESS   (1 << 8)
-#define OPTION_NOZEROCONF    (1 << 9)
-#define OPTION_KEEPSESSIONS  (1 << 10) /* preserve sessions across master afpd restart with SIGQUIT */
 
 #ifdef FORCE_UIDGID
 /* set up a structure for this */
@@ -63,17 +58,11 @@ struct afp_volume_name {
 };
 
 struct afp_options {
-    int connections, transports, tickleval, timeout, server_notif, flags, dircachesize;
-    int sleep;                  /* Maximum time allowed to sleep (in tickles) */
-    int disconnected;           /* Maximum time in disconnected state (in tickles) */
-    int fce_fmodwait;           /* number of seconds FCE file mod events are put on hold */
-    unsigned int tcp_sndbuf, tcp_rcvbuf;
+    int connections, tickleval, timeout, server_notif, flags, dircachesize;
     unsigned char passwdbits, passwdminlen, loginmaxfail;
-    u_int32_t server_quantum;
-    int dsireadbuf; /* scale factor for sizefof(dsi->buffer) = server_quantum * dsireadbuf */
-    char hostname[MAXHOSTNAMELEN + 1], *server, *ipaddr, *port, *configfile;
+    char hostname[MAXHOSTNAMELEN + 1], *server, *configfile;
     struct at_addr ddpaddr;
-    char *uampath, *fqdn;
+    char *uampath;
     char *pidfile;
     char *sigconffile;
     char *uuidconf;
@@ -85,7 +74,6 @@ struct afp_options {
     char *authprintdir;
     char *signatureopt;
     unsigned char signature[16];
-    char *k5service, *k5realm, *k5keytab;
     char *unixcodepage,*maccodepage;
     charset_t maccharset, unixcharset; 
     mode_t umask;
@@ -99,7 +87,6 @@ struct afp_options {
     char *ntdomain, *ntseparator;
     char *logconfig;
 
-    char *mimicmodel;
     char *adminauthuser;
 };
 
@@ -107,7 +94,7 @@ struct afp_options {
 typedef struct _AFPObj {
     int proto;
     unsigned long servernum;
-    void *handle;               /* either (DSI *) or (ASP *) */
+    void *handle;               /* the ASP session */
     void *config; 
     struct afp_options options;
     char *Obj, *Type, *Zone;
@@ -120,8 +107,6 @@ typedef struct _AFPObj {
     void *uam_cookie; /* cookie for uams */
     struct session_info  sinfo;
     uid_t uid; 	/* client running user id */
-    int ipc_fd; /* anonymous PF_UNIX socket for IPC with afpd parent */
-    int cnx_cnt, cnx_max;
 #ifdef FORCE_UIDGID
     int                 force_uid;
     uidgidset		uidgid;
@@ -163,6 +148,4 @@ extern const char *AfpErr2name(int err);
 extern struct dir rootParent;
 
 extern void afp_over_asp (AFPObj *);
-extern void afp_over_dsi (AFPObj *);
-extern void afp_over_dsi_sighandlers(AFPObj *obj);
 #endif /* globals.h */

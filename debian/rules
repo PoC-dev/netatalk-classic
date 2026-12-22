@@ -23,7 +23,7 @@ override_dh_auto_configure:
 		--with-cracklib=/var/cache/cracklib/cracklib_dict \
 		--without-ssl-dir
 
-# test/ is stale (still references the removed avahi/SLP code)
+# there is no test suite (the old afpd test harness needed AFP over TCP)
 override_dh_auto_test:
 
 override_dh_auto_install:

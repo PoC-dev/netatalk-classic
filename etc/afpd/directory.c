@@ -28,7 +28,6 @@
 #include <atalk/bstradd.h>
 #include <atalk/errchk.h>
 #include <atalk/globals.h>
-#include <atalk/fce_api.h>
 
 #include "directory.h"
 #include "dircache.h"
@@ -79,7 +78,8 @@ struct path Cur_Path = {
  * So instead:
  * - we mark it as invalid by setting d_did to CNID_INVALID (ie 0)
  * - queue it in "invalid_dircache_entries" queue
- * - which is finally freed at the end of every AFP func in afp_dsi.c.
+ * - which dir_free_invalid_q() frees; afp_dsi.c called it after every AFP
+ *   command, the ASP command loop never has (entries pile up per session).
  */
 q_t *invalid_dircache_entries;
 

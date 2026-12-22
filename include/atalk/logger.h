@@ -96,7 +96,6 @@ enum logtypes {
 	logtype_logger,
 	logtype_cnid,
 	logtype_afpd,
-	logtype_dsi,
 	logtype_atalkd,
 	logtype_papd,
 	logtype_uams,

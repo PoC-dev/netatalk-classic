@@ -25,7 +25,6 @@
 #include <grp.h>
 
 #include <atalk/logger.h>
-#include <atalk/server_ipc.h>
 #include <atalk/uuid.h>
 #include <atalk/globals.h>
 
@@ -61,7 +60,10 @@ static struct uam_obj uam_changepw =
 static struct uam_obj *afp_uam = NULL;
 
 
-void status_versions(char *data, const ASP asp, const DSI * dsi)
+/* Advertise AFP 1.1 to 2.1. "AFP2.2" stays in afp_versions[] and is accepted
+ * at login, but Netatalk only ever offered it over TCP (DSI); over ASP the
+ * server list stops at 2.1, as it always did. */
+void status_versions(char *data)
 {
 	char *start = data;
 	u_int16_t status;
@@ -71,9 +73,7 @@ void status_versions(char *data, const ASP asp, const DSI * dsi)
 	num = sizeof(afp_versions) / sizeof(afp_versions[0]);
 
 	for (i = 0; i < num; i++) {
-		if (!asp && (afp_versions[i].av_number <= 21))
-			continue;
-		if (!dsi && (afp_versions[i].av_number >= 22))
+		if (afp_versions[i].av_number >= 22)
 			continue;
 		count++;
 	}
@@ -81,9 +81,7 @@ void status_versions(char *data, const ASP asp, const DSI * dsi)
 	*data++ = count;
 
 	for (i = 0; i < num; i++) {
-		if (!asp && (afp_versions[i].av_number <= 21))
-			continue;
-		if (!dsi && (afp_versions[i].av_number >= 22))
+		if (afp_versions[i].av_number >= 22)
 			continue;
 		len = strlen(afp_versions[i].av_name);
 		*data++ = len;
@@ -186,13 +184,6 @@ static int login(AFPObj * obj, struct passwd *pwd, void (*logout)(void),
 	if (pwd->pw_uid == 0) {	/* don't allow root login */
 		LOG(log_error, logtype_afpd, "login: root login denied!");
 		return AFPERR_NOTAUTH;
-	}
-
-	if (obj->cnx_cnt > obj->cnx_max) {
-		LOG(log_error, logtype_dsi,
-		    "login: too many connections, limit: %d",
-		    obj->cnx_max);
-		return AFPERR_MAXSESS;
 	}
 
 	LOG(log_note, logtype_afpd, "%s login by %s",
@@ -366,28 +357,6 @@ int set_groups(AFPObj * obj, struct passwd *pwd)
 }
 
 /* ---------------------- */
-static int create_session_token(AFPObj * obj)
-{
-	pid_t pid;
-
-	/* use 8 bytes for token as OSX, don't know if it helps */
-	if (sizeof(pid_t) > SESSIONTOKEN_LEN) {
-		LOG(log_error, logtype_afpd, "sizeof(pid_t) > %u",
-		    SESSIONTOKEN_LEN);
-		return AFPERR_MISC;
-	}
-
-	if (NULL == (obj->sinfo.sessiontoken = malloc(SESSIONTOKEN_LEN)))
-		return AFPERR_MISC;
-
-	memset(obj->sinfo.sessiontoken, 0, SESSIONTOKEN_LEN);
-	obj->sinfo.sessiontoken_len = SESSIONTOKEN_LEN;
-	pid = getpid();
-	memcpy(obj->sinfo.sessiontoken, &pid, sizeof(pid_t));
-
-	return 0;
-}
-
 static int create_session_key(AFPObj * obj)
 {
 	/* create session key */
@@ -403,200 +372,6 @@ static int create_session_key(AFPObj * obj)
 }
 
 
-/* ---------------------- */
-int afp_getsession(AFPObj * obj,
-		   char *ibuf, size_t ibuflen, char *rbuf, size_t *rbuflen)
-{
-	u_int16_t type;
-	u_int32_t idlen = 0;
-	u_int32_t boottime;
-	u_int32_t tklen, tp;
-	char *token;
-	char *p;
-
-	*rbuflen = 0;
-	tklen = 0;
-
-	if (ibuflen < 2 + sizeof(type)) {
-		return AFPERR_PARAM;
-	}
-
-	ibuf += 2;
-	ibuflen -= 2;
-
-	memcpy(&type, ibuf, sizeof(type));
-	type = ntohs(type);
-	ibuf += sizeof(type);
-	ibuflen -= sizeof(type);
-
-	if (obj->sinfo.sessiontoken == NULL) {
-		if (create_session_token(obj))
-			return AFPERR_MISC;
-	}
-
-	/*
-	 *
-	 */
-	switch (type) {
-	case 0:		/* old version ? */
-		tklen = obj->sinfo.sessiontoken_len;
-		token = obj->sinfo.sessiontoken;
-		break;
-	case 1:		/* disconnect */
-	case 2:		/* reconnect update id */
-		if (ibuflen >= sizeof(idlen)) {
-			memcpy(&idlen, ibuf, sizeof(idlen));
-			idlen = ntohl(idlen);
-			ibuf += sizeof(idlen);
-			ibuflen -= sizeof(idlen);
-			if (ibuflen < idlen) {
-				return AFPERR_PARAM;
-			}
-			/* memcpy (id, ibuf, idlen) */
-			tklen = obj->sinfo.sessiontoken_len;
-			token = obj->sinfo.sessiontoken;
-		}
-		break;
-	case 3:
-	case 4:
-		if (ibuflen >= 8) {
-			p = ibuf;
-			memcpy(&idlen, ibuf, sizeof(idlen));
-			idlen = ntohl(idlen);
-			ibuf += sizeof(idlen);
-			ibuflen -= sizeof(idlen);
-			ibuf += sizeof(boottime);
-			ibuflen -= sizeof(boottime);
-			if (ibuflen < idlen || idlen > (90 - 10)) {
-				return AFPERR_PARAM;
-			}
-			if (!obj->sinfo.clientid) {
-				obj->sinfo.clientid = malloc(idlen + 8);
-				memcpy(obj->sinfo.clientid, p, idlen + 8);
-				obj->sinfo.clientid_len = idlen + 8;
-			}
-			if (ipc_child_write
-			    (obj->ipc_fd, IPC_GETSESSION, idlen + 8,
-			     p) != 0)
-				return AFPERR_MISC;
-			tklen = obj->sinfo.sessiontoken_len;
-			token = obj->sinfo.sessiontoken;
-		}
-		break;
-	case 8:		/* Panther Kerberos Token */
-		tklen = obj->sinfo.cryptedkey_len;
-		token = obj->sinfo.cryptedkey;
-		break;
-	default:
-		return AFPERR_NOOP;
-		break;
-
-	}
-
-	if (tklen == 0)
-		return AFPERR_MISC;
-
-	tp = htonl(tklen);
-	memcpy(rbuf, &tp, sizeof(tklen));
-	rbuf += sizeof(tklen);
-	*rbuflen += sizeof(tklen);
-
-	memcpy(rbuf, token, tklen);
-	*rbuflen += tklen;
-
-	return AFP_OK;
-}
-
-#if defined(ZAP_DSI)
-/* ---------------------- */
-int afp_disconnect(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
-		   char *rbuf _U_, size_t *rbuflen)
-{
-	DSI *dsi = (DSI *) obj->handle;
-	u_int16_t type;
-	u_int32_t tklen;
-	pid_t token;
-	int i;
-
-	*rbuflen = 0;
-	ibuf += 2;
-
-#if 0
-	/* check for guest user */
-	if (0 == (strcasecmp(obj->username, obj->options.guest))) {
-		return AFPERR_MISC;
-	}
-#endif
-
-	memcpy(&type, ibuf, sizeof(type));
-	type = ntohs(type);
-	ibuf += sizeof(type);
-
-	memcpy(&tklen, ibuf, sizeof(tklen));
-	tklen = ntohl(tklen);
-	ibuf += sizeof(tklen);
-
-	if (sizeof(pid_t) > SESSIONTOKEN_LEN) {
-		LOG(log_error, logtype_afpd, "sizeof(pid_t) > %u",
-		    SESSIONTOKEN_LEN);
-		return AFPERR_MISC;
-	}
-	if (tklen != SESSIONTOKEN_LEN) {
-		return AFPERR_MISC;
-	}
-	tklen = sizeof(pid_t);
-	memcpy(&token, ibuf, tklen);
-
-	/* our stuff is pid + zero pad */
-	ibuf += tklen;
-	for (i = tklen; i < SESSIONTOKEN_LEN; i++, ibuf++) {
-		if (*ibuf != 0) {
-			return AFPERR_MISC;
-		}
-	}
-
-	LOG(log_note, logtype_afpd,
-	    "afp_disconnect: trying primary reconnect");
-	dsi->flags |= DSI_RECONINPROG;
-
-	/* Deactivate tickle timer */
-	const struct itimerval none = { { 0, 0 }, { 0, 0 } };
-	setitimer(ITIMER_REAL, &none, NULL);
-
-	/* check for old session, possibly transfering session from here to there */
-	if (ipc_child_write(obj->ipc_fd, IPC_DISCOLDSESSION, tklen, &token)
-	    != 0)
-		goto exit;
-	/* write uint16_t DSI request ID */
-	if (writet(obj->ipc_fd, &dsi->header.dsi_requestID, 2, 0, 2) != 2) {
-		LOG(log_error, logtype_afpd,
-		    "afp_disconnect: couldn't send DSI request ID");
-		goto exit;
-	}
-	/* now send our connected AFP client socket */
-	if (send_fd(obj->ipc_fd, dsi->socket) != 0)
-		goto exit;
-	/* Now see what happens: either afpd master sends us SIGTERM because our session */
-	/* has been transfered to a old disconnected session, or we continue    */
-	sleep(5);
-
-	if (!(dsi->flags & DSI_RECONINPROG)) {	/* deleted in SIGTERM handler */
-		/* Reconnect succeeded, we exit now after sleeping some more */
-		sleep(2);	/* sleep some more to give the recon. session time */
-		LOG(log_note, logtype_afpd,
-		    "afp_disconnect: primary reconnect succeeded");
-		exit(0);
-	}
-
-      exit:
-	/* Reinstall tickle timer */
-	setitimer(ITIMER_REAL, &dsi->timer, NULL);
-
-	LOG(log_error, logtype_afpd,
-	    "afp_disconnect: primary reconnect failed");
-	return AFPERR_MISC;
-}
-#endif /* ZAP_DSI */
 
 /* ---------------------- */
 static int get_version(AFPObj * obj, char *ibuf, size_t ibuflen,
@@ -845,10 +620,9 @@ int afp_logincont(AFPObj * obj, char *ibuf, size_t ibuflen, char *rbuf,
 int afp_logout(AFPObj * obj, char *ibuf _U_, size_t ibuflen _U_,
 	       char *rbuf _U_, size_t *rbuflen)
 {
-	/* obj->handle is an ASP session here, never a DSI one: the DSI
-	 * "logged out" flag of upstream must not be written through it
-	 * (it lies far beyond the end of struct ASP). The client closes
-	 * the ASP session after the reply. */
+	/* Nothing to do but log: the client closes the ASP session after
+	 * the reply. (Upstream set a DSI "logged out" flag here, through a
+	 * cast that wrote far beyond the end of struct ASP.) */
 	LOG(log_note, logtype_afpd, "AFP logout by %s", obj->username);
 	of_close_all_forks();
 	close_all_vol();

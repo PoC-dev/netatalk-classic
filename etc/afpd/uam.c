@@ -431,21 +431,6 @@ int uam_afpserver_option(void *private, const int what, void *option,
 		 * the cookie. */
 		*buf = (void *) &obj->uam_cookie;
 		break;
-	case UAM_OPTION_KRB5SERVICE:
-		*buf = obj->options.k5service;
-		if (len)
-			*len = (*buf) ? strlen(*buf) : 0;
-		break;
-	case UAM_OPTION_KRB5REALM:
-		*buf = obj->options.k5realm;
-		if (len)
-			*len = (*buf) ? strlen(*buf) : 0;
-		break;
-	case UAM_OPTION_FQDN:
-		*buf = obj->options.fqdn;
-		if (len)
-			*len = (*buf) ? strlen(*buf) : 0;
-		break;
 	case UAM_OPTION_MACCHARSET:
 		*((int *) option) = obj->options.maccharset;
 		*len = sizeof(obj->options.maccharset);
@@ -465,9 +450,7 @@ int uam_afpserver_option(void *private, const int what, void *option,
 	return 0;
 }
 
-/* if we need to maintain a connection, this is how we do it.
- * because an action pointer gets passed in, we can stream 
- * DSI connections */
+/* if we need to maintain a connection, this is how we do it. */
 int uam_afp_read(void *handle, char *buf, size_t *buflen,
 		 int (*action)(void *, void *, const int))
 {

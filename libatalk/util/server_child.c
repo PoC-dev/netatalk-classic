@@ -28,8 +28,6 @@
 #include <sys/time.h>
 
 #include <atalk/logger.h>
-#include <atalk/errchk.h>
-#include <atalk/util.h>
 #include <atalk/server_child.h>
 
 #ifndef WEXITSTATUS
@@ -120,7 +118,7 @@ server_child *server_child_alloc(const int connections, const int nforks)
  * @return pointer to struct server_child_data on success, NULL on error
  */
 afp_child_t *server_child_add(server_child * children, int forkid,
-			      pid_t pid, int ipc_fd)
+			      pid_t pid)
 {
 	server_child_fork *fork;
 	afp_child_t *child = NULL;
@@ -150,9 +148,6 @@ afp_child_t *server_child_add(server_child * children, int forkid,
 		goto exit;
 
 	child->pid = pid;
-	child->valid = 0;
-	child->killed = 0;
-	child->ipc_fd = ipc_fd;
 
 	hash_child(fork->table, child);
 	children->count++;
@@ -162,11 +157,11 @@ afp_child_t *server_child_add(server_child * children, int forkid,
 	return child;
 }
 
-/* remove a child and free it */
+/* remove a child and free it
+ * @return 0 if the child was found and removed, -1 if not found */
 int server_child_remove(server_child * children, const int forkid,
 			pid_t pid)
 {
-	int fd;
 	server_child_fork *fork;
 	struct server_child_data *child;
 
@@ -175,23 +170,13 @@ int server_child_remove(server_child * children, const int forkid,
 		return -1;
 
 	unhash_child(child);
-	if (child->clientid) {
-		free(child->clientid);
-		child->clientid = NULL;
-	}
-
-	/* In main:child_handler() we need the fd in order to remove it from the pollfd set */
-	fd = child->ipc_fd;
-	if (fd != -1)
-		close(fd);
-
 	free(child);
 	children->count--;
 
 	if (fork->cleanup)
 		fork->cleanup(pid);
 
-	return fd;
+	return 0;
 }
 
 /* free everything: by using a hash table, this increases the cost of
@@ -208,10 +193,6 @@ void server_child_free(server_child * children)
 			child = fork->table[j];	/* start at the beginning */
 			while (child) {
 				tmp = child->next;
-				close(child->ipc_fd);
-				if (child->clientid) {
-					free(child->clientid);
-				}
 				free(child);
 				child = tmp;
 			}
@@ -234,149 +215,6 @@ void server_child_kill(server_child * children, int forkid, int sig)
 		while (child) {
 			tmp = child->next;
 			kill(child->pid, sig);
-			child = tmp;
-		}
-	}
-}
-
-/* send kill to a child processes.
- * a plain-old linked list
- * FIXME use resolve_child ?
- */
-static int kill_child(struct server_child_data *child)
-{
-	if (!child->killed) {
-		kill(child->pid, SIGTERM);
-		/* we don't wait because there's no guarantee that we can really kill it */
-		child->killed = 1;
-		return 1;
-	} else {
-		LOG(log_info, logtype_default,
-		    "Unresponsive child[%d], sending SIGKILL", child->pid);
-		kill(child->pid, SIGKILL);
-	}
-	return 1;
-}
-
-/*!
- * Try to find an old session and pass socket
- * @returns -1 on error, 0 if no matching session was found, 1 if session was found and socket passed
- */
-int server_child_transfer_session(server_child * children,
-				  int forkid,
-				  pid_t pid,
-				  uid_t uid,
-				  int afp_socket, uint16_t DSI_requestID)
-{
-	EC_INIT;
-	server_child_fork *fork;
-	struct server_child_data *child;
-
-	fork = (server_child_fork *) children->fork + forkid;
-	if ((child = resolve_child(fork->table, pid)) == NULL) {
-		LOG(log_note, logtype_default, "Reconnect: no child[%u]",
-		    pid);
-		if (kill(pid, 0) == 0) {
-			LOG(log_note, logtype_default,
-			    "Reconnect: terminating old session[%u]", pid);
-			kill(pid, SIGTERM);
-			sleep(2);
-			if (kill(pid, 0) == 0) {
-				LOG(log_error, logtype_default,
-				    "Reconnect: killing old session[%u]",
-				    pid);
-				kill(pid, SIGKILL);
-				sleep(2);
-			}
-		}
-		return 0;
-	}
-
-	if (!child->valid) {
-		/* hmm, client 'guess' the pid, rogue? */
-		LOG(log_error, logtype_default,
-		    "Reconnect: invalidated child[%u]", pid);
-		return 0;
-	} else if (child->uid != uid) {
-		LOG(log_error, logtype_default,
-		    "Reconnect: child[%u] not the same user", pid);
-		return 0;
-	}
-
-	LOG(log_note, logtype_default,
-	    "Reconnect: transfering session to child[%u]", pid);
-
-	if (writet(child->ipc_fd, &DSI_requestID, 2, 0, 2) != 2) {
-		LOG(log_error, logtype_default,
-		    "Reconnect: error sending DSI id to child[%u]", pid);
-		EC_STATUS(-1);
-		goto EC_CLEANUP;
-	}
-	EC_ZERO_LOG(send_fd(child->ipc_fd, afp_socket));
-	EC_ZERO_LOG(kill(pid, SIGURG));
-
-	EC_STATUS(1);
-
-      EC_CLEANUP:
-	EC_EXIT;
-}
-
-
-/* see if there is a process for the same mac     */
-/* if the times don't match mac has been rebooted */
-void server_child_kill_one_by_id(server_child * children, int forkid,
-				 pid_t pid, uid_t uid, uint32_t idlen,
-				 char *id, uint32_t boottime)
-{
-	server_child_fork *fork;
-	struct server_child_data *child, *tmp;
-	int i;
-
-	fork = (server_child_fork *) children->fork + forkid;
-
-	for (i = 0; i < CHILD_HASHSIZE; i++) {
-		child = fork->table[i];
-		while (child) {
-			tmp = child->next;
-			if (child->pid != pid) {
-				if (child->idlen == idlen
-				    && memcmp(child->clientid, id,
-					      idlen) == 0) {
-					if (child->time != boottime) {
-						/* Client rebooted */
-						if (uid == child->uid) {
-							kill_child(child);
-							LOG(log_warning,
-							    logtype_default,
-							    "Terminated disconnected child[%u], client rebooted.",
-							    child->pid);
-						} else {
-							LOG(log_warning,
-							    logtype_default,
-							    "Session with different pid[%u]",
-							    child->pid);
-						}
-					} else {
-						/* One client with multiple sessions */
-						LOG(log_debug,
-						    logtype_default,
-						    "Found another session[%u] for client[%u]",
-						    child->pid, pid);
-					}
-				}
-			} else {
-				/* update childs own slot */
-				child->time = boottime;
-				if (child->clientid)
-					free(child->clientid);
-				LOG(log_debug, logtype_default,
-				    "Setting client ID for %u",
-				    child->pid);
-				child->uid = uid;
-				child->valid = 1;
-				child->idlen = idlen;
-				child->clientid = id;
-			}
 			child = tmp;
 		}
 	}

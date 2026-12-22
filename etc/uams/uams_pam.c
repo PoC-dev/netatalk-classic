@@ -40,7 +40,6 @@
  * and the server_login function
  */
 static pam_handle_t *pamh = NULL;
-static const char *hostname;
 static char *PAM_username;
 static char *PAM_password;
 
@@ -133,13 +132,6 @@ static int login(void *obj, char *username, int ulen,
 	struct passwd *pwd;
 	int err, PAM_error;
 
-	if (uam_afpserver_option(obj, UAM_OPTION_CLIENTNAME,
-				 (void *) &hostname, NULL) < 0) {
-		LOG(log_info, logtype_uams,
-		    "uams_pam.c :PAM: unable to retrieve client hostname");
-		hostname = NULL;
-	}
-
 	/* CVE-2024-38439 (upstream bb359235): the 8-byte password must be in
 	 * the request; copy it instead of terminating it in place. */
 	if (ibuflen < PASSWDLEN)
@@ -163,7 +155,6 @@ static int login(void *obj, char *username, int ulen,
 		goto login_err;
 
 	pam_set_item(pamh, PAM_TTY, "afpd");
-	pam_set_item(pamh, PAM_RHOST, hostname);
 	/* use PAM_DISALLOW_NULL_AUTHTOK if passwdminlen > 0 */
 	PAM_error = pam_authenticate(pamh, 0);
 	if (PAM_error != PAM_SUCCESS) {
@@ -353,7 +344,6 @@ static int pam_changepw(void *obj _U_, char *username,
 		goto changepw_done;
 	}
 	pam_set_item(lpamh, PAM_TTY, "afpd");
-	pam_set_item(lpamh, PAM_RHOST, hostname);
 
 	/* we might need to do this as root */
 	uid = geteuid();
@@ -483,7 +473,6 @@ static int pam_printer(char *start, char *stop, char *username,
 	}
 
 	pam_set_item(pamh, PAM_TTY, "papd");
-	pam_set_item(pamh, PAM_RHOST, hostname);
 	PAM_error = pam_authenticate(pamh, 0);
 	if (PAM_error != PAM_SUCCESS) {
 		LOG(log_info, logtype_uams,

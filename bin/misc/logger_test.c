@@ -25,15 +25,15 @@ int main(int argc, char *argv[])
 #endif
   /* filelog testing */
 
-  setuplog("DSI log_maxdebug test.log");
-  LOG(log_info, logtype_dsi, "This should log.");
+  setuplog("AFPDaemon log_maxdebug test.log");
+  LOG(log_info, logtype_afpd, "This should log.");
   LOG(log_error, logtype_default, "This should not log.");
 
   setuplog("Default log_debug test.log");
   LOG(log_debug, logtype_default, "This should log.");
   LOG(log_maxdebug, logtype_default, "This should not log.");
 
-  LOG(log_maxdebug, logtype_dsi, "This should still log.");
+  LOG(log_maxdebug, logtype_afpd, "This should still log.");
 
   /* flooding prevention check */
   LOG(log_debug, logtype_default, "Flooding 3x");

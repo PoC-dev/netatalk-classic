@@ -16,7 +16,6 @@ libutil_la_SOURCES = \
 	module.c	\
 	queue.c		\
 	server_child.c	\
-	server_ipc.c	\
 	server_lock.c	\
 	socket.c        \
 	strcasestr.c    \
