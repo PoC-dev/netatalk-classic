@@ -1,29 +1,12 @@
 # TODO
 
-- **papd and the Apple IIgs (GS/OS) driver.** Upstream `0299cec3` (2022):
-  the GS/OS driver sends raw PostScript to update the printer's status display
-  before the `%!` magic line. Upstream then discards everything received so
-  far and switches to PostScript mode when `%!` shows up after the first line;
-  not ported, because a plain-text job containing `%!` further down would lose
-  its beginning. To find out with the owner's IIgs (GS/OS 5 for now, memory
-  limits): what the driver actually sends (papd debug log or DDP capture), and
-  how a real LaserWriter handles it. A more failsafe rule might match the
-  driver's exact preamble, or only switch while nothing has been passed to lpr
-  yet.
-
-- **Test the password change again.** `b96259dc` rewrote `pam_changepw()`
-  (requires all 16 bytes, copies old and new password to local buffers, wipes
-  them on every exit); the earlier successful test ran on the old code. Enable
-  `-setpassword`, change the password once from the Mac, check `chage -l`,
-  restore `/etc/shadow`.
-
 - **GitHub Actions workflow.** Build the `.deb` in a `debian:trixie` container
   (install build-deps, `dpkg-buildpackage -us -uc -b`), upload it as an
   artifact, and attach it to a Release on tag pushes. Optionally a matrix of
   Debian/Ubuntu images.
 
 - **Slow printing through papd.** Printing a Finder window (30 KB spool file,
-  Mac on Ethernet) takes almost a minute from "Print Monitor starts" to "Job
+  Mac SE/30 on Ethernet) takes almost a minute from "Print Monitor starts" to "Job
   finished". The papd log of one job (2026-12-21) shows 09:01:17 session
   start, 09:01:33 `lp_open` (16 s of queries/prolog before data reaches lpr),
   09:01:51 done: about 34 s on the server side, about 1.7 KB/s. Unknown how
@@ -104,11 +87,28 @@
   MacTerminal/Helios speak telnet option negotiation over ADSP at all.
   Note: `mesg` is gone from trixie too (reason not yet looked into).
 
+- **Test the password change again.** `b96259dc` rewrote `pam_changepw()`
+  (requires all 16 bytes, copies old and new password to local buffers, wipes
+  them on every exit); the earlier successful test ran on the old code. Enable
+  `-setpassword`, change the password once from the Mac, check `chage -l`,
+  restore `/etc/shadow`.
+
 - **File exchange test.** An application that saves safely, such as most word
   processors, writes a temporary file and then asks the server to swap the two
   files' contents. The test checks that the document keeps its content, type
   and creator, and that no temporary file stays behind in the folder. Can't be
   done unless we possess an application which is known to do this exchange.
+
+- **papd and the Apple IIgs (GS/OS) driver.** Upstream `0299cec3` (2022):
+  the GS/OS driver sends raw PostScript to update the printer's status display
+  before the `%!` magic line. Upstream then discards everything received so
+  far and switches to PostScript mode when `%!` shows up after the first line;
+  not ported, because a plain-text job containing `%!` further down would lose
+  its beginning. To find out with the owner's IIgs (GS/OS 5 for now, memory
+  limits): what the driver actually sends (papd debug log or DDP capture), and
+  how a real LaserWriter handles it. A more failsafe rule might match the
+  driver's exact preamble, or only switch while nothing has been passed to lpr
+  yet.
 
 ## Optional things
 
