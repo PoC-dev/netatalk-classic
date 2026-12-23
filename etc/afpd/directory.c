@@ -78,8 +78,8 @@ struct path Cur_Path = {
  * So instead:
  * - we mark it as invalid by setting d_did to CNID_INVALID (ie 0)
  * - queue it in "invalid_dircache_entries" queue
- * - which dir_free_invalid_q() frees; afp_dsi.c called it after every AFP
- *   command, the ASP command loop never has (entries pile up per session).
+ * - which is finally freed by dir_free_invalid_q() after every AFP command
+ *   (afp_asp.c).
  */
 q_t *invalid_dircache_entries;
 
@@ -996,8 +996,15 @@ struct dir *dir_add(struct vol *vol, const struct dir *dir,
 void dir_free_invalid_q(void)
 {
 	struct dir *dir;
-	while ( (dir = (struct dir *) dequeue(invalid_dircache_entries)) )
+	int n = 0;
+
+	while ( (dir = (struct dir *) dequeue(invalid_dircache_entries)) ) {
 		dir_free(dir);
+		n++;
+	}
+	if (n)
+		LOG(log_debug, logtype_afpd,
+		    "dir_free_invalid_q: freed %d invalid dircache entries", n);
 }
 
 /*!

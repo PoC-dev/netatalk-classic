@@ -35,6 +35,7 @@
 #include "auth.h"
 #include "fork.h"
 #include "dircache.h"
+#include "directory.h"
 
 #ifdef FORCE_UIDGID
 #warning UIDGID
@@ -380,6 +381,9 @@ void afp_over_asp(AFPObj * obj)
 							     asp->data,
 							     &asp->
 							     datalen);
+				/* free the dircache entries the command
+				 * invalidated (as afp_dsi.c did) */
+				dir_free_invalid_q();
 #ifdef FORCE_UIDGID
 				/* bring everything back to old euid, egid */
 				if (obj->force_uid)
@@ -424,6 +428,9 @@ void afp_over_asp(AFPObj * obj)
 							     asp->data,
 							     &asp->
 							     datalen);
+				/* free the dircache entries the command
+				 * invalidated (as afp_dsi.c did) */
+				dir_free_invalid_q();
 #ifdef FORCE_UIDGID
 				/* bring everything back to old euid, egid */
 				if (obj->force_uid)
