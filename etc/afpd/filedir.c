@@ -550,13 +550,7 @@ int afp_delete(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 		if (s_path->st_valid && s_path->st_errno == ENOENT) {
 			rc = AFPERR_NOOBJ;
 		} else {
-			if ((rc = deletefile(vol, -1, upath, 1)) == AFP_OK) {
-				if (vol->v_tm_used < s_path->st.st_size)
-					vol->v_tm_used = 0;
-				else
-					vol->v_tm_used -=
-					    s_path->st.st_size;
-			}
+			rc = deletefile(vol, -1, upath, 1);
 			struct dir *cachedfile;
 			if ((cachedfile =
 			     dircache_search_by_name(vol, dir, upath,

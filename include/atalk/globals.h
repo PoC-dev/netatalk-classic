@@ -37,7 +37,6 @@
 #define OPTION_USERVOLFIRST  (1 << 1)
 #define OPTION_NOUSERVOL     (1 << 2)
 #define OPTION_CUSTOMICON    (1 << 4)
-#define OPTION_UUID          (1 << 7)
 #define OPTION_ACL2MACCESS   (1 << 8)
 
 #ifdef FORCE_UIDGID
@@ -65,7 +64,6 @@ struct afp_options {
     char *uampath;
     char *pidfile;
     char *sigconffile;
-    char *uuidconf;
     struct afp_volume_name defaultvol, systemvol, uservol;
     int  closevol;
 

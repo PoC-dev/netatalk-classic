@@ -147,9 +147,7 @@ be treated normally any longer\&. Its only aim was to temporarely share e\&.g\&.
 .PP
 volsizelimit:\fIsize in MiB\fR
 .RS 4
-Useful for TimeMachine: limits the reported volume size, thus preventing TM from using the whole real disk space for backup\&. Example: "volsizelimit:1000" would limit the reported disk space to 1 GB\&.
-\fBIMPORTANT: \fR
-This is an approximated calculation taking into accout the contents of TM sparsebundle images\&. Therefor you MUST NOT use this volume to store other content when using this option, because it would NOT be accounted\&. The calculation works by reading the band size from the Info\&.plist XML file of the sparsebundle, reading the bands/ directory counting the number of band files, and then multiplying one with the other\&.
+Limits the reported volume size: the total size reported to clients is at most this value, and the free space at most the total\&. Example: "volsizelimit:1000" would limit the reported disk space to 1 GB\&.
 .RE
 .PP
 allow:\fI[users/groups]\fR
@@ -248,11 +246,6 @@ This allows multiple options to be specified in a comma delimited format\&. The 
 searchdb
 .RS 4
 Use fast CNID database namesearch instead of slow recursive filesystem search\&. Relies on a consistent CNID database, i\&.e\&. Samba or local filesystem access lead to inaccurate or wrong results\&. Works only for "dbd" CNID db volumes\&.
-.RE
-.PP
-tm
-.RS 4
-Enable Time Machine suport for this volume\&.
 .RE
 .PP
 invisibledots

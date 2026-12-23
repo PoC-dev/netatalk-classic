@@ -29,7 +29,6 @@
 #include <atalk/volinfo.h>
 #include <atalk/logger.h>
 #include <atalk/vfs.h>
-#include <atalk/uuid.h>
 #include <atalk/bstrlib.h>
 #include <atalk/bstradd.h>
 #include <atalk/ftw.h>
@@ -55,10 +54,6 @@ extern int afprun(int root, char *cmd, int *outfd);
 #ifndef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif				/* ! MIN */
-
-#ifndef UUID_PRINTABLE_STRING_LENGTH
-#define UUID_PRINTABLE_STRING_LENGTH 37
-#endif
 
 /* Globals */
 struct vol *current_vol;	/* last volume from getvolbyvid() */
@@ -144,7 +139,6 @@ static void handle_special_folders(const struct vol *);
 static void deletevol(struct vol *vol);
 static void volume_free(struct vol *vol);
 static void check_ea_sys_support(struct vol *vol);
-static char *get_vol_uuid(const AFPObj * obj, const char *volname);
 static int readvolfile(AFPObj * obj, struct afp_volume_name *p1, char *p2,
 		       int user, struct passwd *pwent);
 
@@ -190,10 +184,6 @@ static void volfree(struct vol_option *options,
  * path = path, volname = NULL for xlating the volumes name
  * ... and from volumes options parsing code when xlating eg dbpath with
  * path = path, volname = volname
- *
- * Using this information we can reject xlation of any variable depeninding on a login
- * context which is not given in the afp master, where we must evaluate this whole stuff
- * too for the Zeroconf announcements.
  */
 static char *volxlate(AFPObj * obj,
 		      char *dest,
@@ -205,16 +195,6 @@ static char *volxlate(AFPObj * obj,
 	const char *q;
 	int len;
 	char *ret;
-	int afpmaster = 0;
-	int xlatevolname = 0;
-
-	if (parent_or_child == 0)
-		afpmaster = 1;
-
-	if (path && !volname)
-		/* cf above */
-		xlatevolname = 1;
-
 	if (!src) {
 		return NULL;
 	}
@@ -240,8 +220,6 @@ static char *volxlate(AFPObj * obj,
 		/* now figure out what the variable is */
 		q = NULL;
 		if (is_var(p, "$b")) {
-			if (afpmaster && xlatevolname)
-				return NULL;
 			if (path) {
 				if ((q = strrchr(path, '/')) == NULL)
 					q = path;
@@ -249,9 +227,6 @@ static char *volxlate(AFPObj * obj,
 					q++;
 			}
 		} else if (is_var(p, "$c")) {
-			if (afpmaster && xlatevolname)
-				return NULL;
-
 			ASP asp = obj->handle;
 
 			len =
@@ -262,27 +237,18 @@ static char *volxlate(AFPObj * obj,
 			destlen -= len;
 
 		} else if (is_var(p, "$d")) {
-			if (afpmaster && xlatevolname)
-				return NULL;
 			q = path;
 		} else if (pwd && is_var(p, "$f")) {
-			if (afpmaster && xlatevolname)
-				return NULL;
 			if ((r = strchr(pwd->pw_gecos, ',')))
 				*r = '\0';
 			q = pwd->pw_gecos;
 		} else if (pwd && is_var(p, "$g")) {
-			if (afpmaster && xlatevolname)
-				return NULL;
 			struct group *grp = getgrgid(pwd->pw_gid);
 			if (grp)
 				q = grp->gr_name;
 		} else if (is_var(p, "$h")) {
 			q = obj->options.hostname;
 		} else if (is_var(p, "$i")) {
-			if (afpmaster && xlatevolname)
-				return NULL;
-
 			ASP asp = obj->handle;
 			len =
 			    sprintf(dest, "%u",
@@ -298,8 +264,6 @@ static char *volxlate(AFPObj * obj,
 			} else
 				q = obj->options.hostname;
 		} else if (is_var(p, "$u")) {
-			if (afpmaster && xlatevolname)
-				return NULL;
 			char *sep = NULL;
 			if (obj->options.ntseparator
 			    && (sep =
@@ -310,8 +274,6 @@ static char *volxlate(AFPObj * obj,
 			else
 				q = obj->username;
 		} else if (is_var(p, "$v")) {
-			if (afpmaster && xlatevolname)
-				return NULL;
 			if (volname) {
 				q = volname;
 			} else if (path) {
@@ -500,8 +462,6 @@ static void volset(struct vol_option *options, struct vol_option *save,
 			else if (strcasecmp(p, "nocnidcache") == 0)
 				options[VOLOPT_FLAGS].i_value &=
 				    ~AFPVOL_CACHE;
-			else if (strcasecmp(p, "tm") == 0)
-				options[VOLOPT_FLAGS].i_value |= AFPVOL_TM;
 			else if (strcasecmp(p, "searchdb") == 0)
 				options[VOLOPT_FLAGS].i_value |=
 				    AFPVOL_SEARCHDB;
@@ -945,20 +905,6 @@ static int creatvol(AFPObj * obj, struct passwd *pwd, char *path, char *name, st
 		check_ea_sys_support(volume);
 	initvol_vfs(volume);
 
-	/* get/store uuid from file in afpd master */
-	if ((parent_or_child == 0) && (volume->v_flags & AFPVOL_TM)) {
-		char *uuid = get_vol_uuid(obj, volume->v_localname);
-		if (!uuid) {
-			LOG(log_error, logtype_afpd,
-			    "Volume '%s': couldn't get UUID",
-			    volume->v_localname);
-		} else {
-			volume->v_uuid = uuid;
-			LOG(log_debug, logtype_afpd,
-			    "Volume '%s': UUID '%s'", volume->v_localname,
-			    volume->v_uuid);
-		}
-	}
 
 	volume->v_next = Volumes;
 	Volumes = volume;
@@ -1166,7 +1112,6 @@ static int volfile_changed(struct afp_volume_name *p)
 /* ----------------------
  * Read a volume configuration file and add the volumes contained within to
  * the global volume list. This gets called from the forked afpd childs.
- * The master now reads this too for Zeroconf announcements.
  *
  * If p2 is non-NULL, the file that is opened is
  * p1/p2
@@ -1309,26 +1254,21 @@ static int readvolfile(AFPObj * obj, struct afp_volume_name *p1, char *p2,
 				       sizeof(volname) - 1, tmp);
 			}
 
-			/* check allow/deny lists (if not afpd master loading volumes for Zeroconf reg.):
+			/* check allow/deny lists:
 			   allow -> either no list (-1), or in list (1)
 			   deny -> either no list (-1), or not in list (0) */
-			if (parent_or_child == 0
-			    ||
+			if (accessvol
+			    (options[VOLOPT_ALLOW].c_value, obj->username)
+			    &&
 			    (accessvol
-			     (options[VOLOPT_ALLOW].c_value, obj->username)
-			     &&
-			     (accessvol
-			      (options[VOLOPT_DENY].c_value,
-			       obj->username) < 1)
-			    )) {
+			     (options[VOLOPT_DENY].c_value,
+			      obj->username) < 1)) {
 
 				/* handle read-only behaviour. semantics:
 				 * 1) neither the rolist nor the rwlist exist -> rw
 				 * 2) rolist exists -> ro if user is in it.
 				 * 3) rwlist exists -> ro unless user is in it. */
-				if (parent_or_child == 1
-				    &&
-				    ((options[VOLOPT_FLAGS].i_value &
+				if (((options[VOLOPT_FLAGS].i_value &
 				      AFPVOL_RO) == 0)
 				    &&
 				    ((accessvol
@@ -1394,8 +1334,6 @@ static void volume_free(struct vol *vol)
 	free(vol->v_forceuid);
 	free(vol->v_forcegid);
 #endif				/* FORCE_UIDGID */
-	if (vol->v_uuid)
-		free(vol->v_uuid);
 }
 
 /* ------------------------------- */
@@ -1482,15 +1420,11 @@ static int getvolspace(struct vol *vol,
 
 	if (vol->v_limitsize) {
 		*xbtotal = MIN(*xbtotal, (vol->v_limitsize * 1024 * 1024));
-		*xbfree =
-		    MIN(*xbfree,
-			*xbtotal <
-			vol->v_tm_used ? 0 : *xbtotal - vol->v_tm_used);
+		*xbfree = MIN(*xbfree, *xbtotal);
 
 		LOG(log_debug, logtype_afpd,
-		    "volparams: total: %" PRIu64 ", used: %" PRIu64
-		    ", free: %" PRIu64 " bytes", *xbtotal, vol->v_tm_used,
-		    *xbfree);
+		    "volparams: total: %" PRIu64 ", free: %" PRIu64
+		    " bytes", *xbtotal, *xbfree);
 	}
 
 	*bfree = MIN(*xbfree, maxsize);
@@ -1779,30 +1713,26 @@ void load_volumes(AFPObj * obj)
 		free_volumes();
 	}
 
-	if (parent_or_child == 0) {
-		LOG(log_debug, logtype_afpd, "load_volumes: AFP MASTER");
-	} else {
-		LOG(log_debug, logtype_afpd, "load_volumes: user: %s",
-		    obj->username);
-		if ((pwent = getpwnam(obj->username))) {
-			if (seteuid(0) < 0)
-				LOG(log_error, logtype_afpd,
-				    "could not seteuid(%i)", 0);
-			ret = set_groups(obj, pwent);
-			if (seteuid(obj->uid) < 0)
-				LOG(log_error, logtype_afpd,
-				    "could not seteuid(%i)", obj->uid);
-			if (ret != 0) {
-				LOG(log_error, logtype_afpd,
-				    "load_volumes: set_groups: %s",
-				    strerror(errno));
-				return;
-			}
+	LOG(log_debug, logtype_afpd, "load_volumes: user: %s",
+	    obj->username);
+	if ((pwent = getpwnam(obj->username))) {
+		if (seteuid(0) < 0)
+			LOG(log_error, logtype_afpd,
+			    "could not seteuid(%i)", 0);
+		ret = set_groups(obj, pwent);
+		if (seteuid(obj->uid) < 0)
+			LOG(log_error, logtype_afpd,
+			    "could not seteuid(%i)", obj->uid);
+		if (ret != 0) {
+			LOG(log_error, logtype_afpd,
+			    "load_volumes: set_groups: %s",
+			    strerror(errno));
+			return;
 		}
-		LOG(log_debug, logtype_afpd,
-		    "login: supplementary groups: %s",
-		    print_groups(ngroups, groups));
 	}
+	LOG(log_debug, logtype_afpd,
+	    "login: supplementary groups: %s",
+	    print_groups(ngroups, groups));
 
 	if ((obj->options.flags & OPTION_USERVOLFIRST) == 0) {
 		readvolfile(obj, &obj->options.systemvol, NULL, 0, pwent);
@@ -2811,112 +2741,4 @@ void unload_volumes_and_extmap(void)
 	LOG(log_debug, logtype_afpd, "unload_volumes_and_extmap");
 	free_extmap();
 	free_volumes();
-}
-
-/* 
- * Get a volumes UUID from the config file.
- * If there is none, it is generated and stored there.
- *
- * Returns pointer to allocated storage on success, NULL on error.
- */
-static char *get_vol_uuid(const AFPObj * obj, const char *volname)
-{
-	char *volname_conf;
-	char buf[1024], uuid[UUID_PRINTABLE_STRING_LENGTH], *p;
-	FILE *fp;
-	struct stat tmpstat;
-	int fd;
-
-	if ((fp = fopen(obj->options.uuidconf, "r")) != NULL) {	/* read open? */
-		/* scan in the conf file */
-		while (fgets(buf, sizeof(buf), fp) != NULL) {
-			p = buf;
-			while (p && isblank(*p))
-				p++;
-			if (!p || (*p == '#') || (*p == '\n'))
-				continue;	/* invalid line */
-			if (*p == '"') {
-				p++;
-				if ((volname_conf =
-				     strtok(p, "\"")) == NULL)
-					continue;	/* syntax error */
-			} else {
-				if ((volname_conf =
-				     strtok(p, " \t")) == NULL)
-					continue;	/* syntax error: invalid name */
-			}
-			p = strchr(p, '\0');
-			p++;
-			if (*p == '\0')
-				continue;	/* syntax error */
-
-			if (strcmp(volname, volname_conf) != 0)
-				continue;	/* another volume name */
-
-			while (p && isblank(*p))
-				p++;
-
-			if (sscanf(p, "%36s", uuid) == 1) {
-				for (int i = 0; uuid[i]; i++)
-					uuid[i] = toupper(uuid[i]);
-				LOG(log_debug, logtype_afpd,
-				    "get_uuid('%s'): UUID: '%s'", volname,
-				    uuid);
-				fclose(fp);
-				return strdup(uuid);
-			}
-		}
-	}
-
-	if (fp)
-		fclose(fp);
-
-	/*  not found or no file, reopen in append mode */
-
-	if (stat(obj->options.uuidconf, &tmpstat)) {	/* no file */
-		if ((fd = creat(obj->options.uuidconf, 0644)) < 0) {
-			LOG(log_error, logtype_afpd,
-			    "ERROR: Cannot create %s (%s).",
-			    obj->options.uuidconf, strerror(errno));
-			return NULL;
-		}
-		if ((fp = fdopen(fd, "w")) == NULL) {
-			LOG(log_error, logtype_afpd,
-			    "ERROR: Cannot fdopen %s (%s).",
-			    obj->options.uuidconf, strerror(errno));
-			close(fd);
-			return NULL;
-		}
-	} else if ((fp = fopen(obj->options.uuidconf, "a+")) == NULL) {	/* not found */
-		LOG(log_error, logtype_afpd,
-		    "Cannot create or append to %s (%s).",
-		    obj->options.uuidconf, strerror(errno));
-		return NULL;
-	}
-	fseek(fp, 0L, SEEK_END);
-	if (ftell(fp) == 0) {	/* size = 0 */
-		fprintf(fp, "# DON'T TOUCH NOR COPY THOUGHTLESSLY!\n");
-		fprintf(fp, "# This file is auto-generated by afpd\n");
-		fprintf(fp, "# and stores UUIDs for TM volumes.\n\n");
-	} else {
-		fseek(fp, -1L, SEEK_END);
-		if (fgetc(fp) != '\n') {
-			fflush(fp);
-			fputc('\n', fp);	/* last char is \n? */
-		}
-	}
-
-	/* generate uuid and write to file */
-	atalk_uuid_t id;
-	const char *cp;
-	randombytes((void *) id, 16);
-	cp = uuid_bin2string(id);
-
-	LOG(log_debug, logtype_afpd, "get_uuid('%s'): generated UUID '%s'",
-	    volname, cp);
-
-	fprintf(fp, "\"%s\"\t%36s\n", volname, cp);
-	fclose(fp);
-
-	return strdup(cp);
 }

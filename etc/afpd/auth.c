@@ -25,7 +25,6 @@
 #include <grp.h>
 
 #include <atalk/logger.h>
-#include <atalk/uuid.h>
 #include <atalk/globals.h>
 
 #include "auth.h"
@@ -745,32 +744,10 @@ int afp_getuserinfo(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 	}
 
 	if (bitmap & USERIBIT_UUID) {
-		if (!(obj->options.flags & OPTION_UUID)) {
-			bitmap &= ~USERIBIT_UUID;
-			bitmap = htons(bitmap);
-			memcpy(bitmapp, &bitmap, sizeof(bitmap));
-		} else {
-			LOG(log_debug, logtype_afpd,
-			    "afp_getuserinfo: get UUID for \'%s\'",
-			    obj->username);
-			int ret;
-			atalk_uuid_t uuid;
-			ret =
-			    getuuidfromname(obj->username, UUID_USER,
-					    uuid);
-			if (ret != 0) {
-				LOG(log_info, logtype_afpd,
-				    "afp_getuserinfo: error getting UUID !");
-				return AFPERR_NOITEM;
-			}
-			LOG(log_debug, logtype_afpd,
-			    "afp_getuserinfo: got UUID: %s",
-			    uuid_bin2string(uuid));
-
-			memcpy(rbuf, uuid, UUID_BINSIZE);
-			rbuf += UUID_BINSIZE;
-			*rbuflen += UUID_BINSIZE;
-		}
+		/* UUIDs are AFP 3.2: not supported, clear the bit in the reply */
+		bitmap &= ~USERIBIT_UUID;
+		bitmap = htons(bitmap);
+		memcpy(bitmapp, &bitmap, sizeof(bitmap));
 	}
 
 	LOG(log_debug, logtype_afpd, "END afp_getuserinfo:");

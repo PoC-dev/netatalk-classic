@@ -145,7 +145,6 @@ void afp_options_init(struct afp_options *options)
 	options->systemvol.name = _PATH_AFPDSYSVOL;
 	options->configfile = _PATH_AFPDCONF;
 	options->sigconffile = _PATH_AFPDSIGCONF;
-	options->uuidconf = _PATH_AFPDUUIDCONF;
 	options->uampath = _PATH_AFPDUAMPATH;
 	options->uamlist = "uams_randnum.so,uams_clrtxt.so,uams_guest.so";
 	options->guest = "nobody";
@@ -169,7 +168,6 @@ void afp_options_init(struct afp_options *options)
 	options->ntseparator = NULL;
 	options->dircachesize = DEFAULT_MAX_DIRCACHE_SIZE;
 	options->flags |= OPTION_ACL2MACCESS;
-	options->flags |= OPTION_UUID;
 	options->adminauthuser = NULL;
 }
 
@@ -503,7 +501,6 @@ static void show_paths(void)
 	printf("   AppleVolumes.system:\t%s\n", _PATH_AFPDSYSVOL);
 	printf("  AppleVolumes.default:\t%s\n", _PATH_AFPDDEFVOL);
 	printf("    afp_signature.conf:\t%s\n", _PATH_AFPDSIGCONF);
-	printf("      afp_voluuid.conf:\t%s\n", _PATH_AFPDUUIDCONF);
 #ifdef HAVE_LDAP
 	printf("         afp_ldap.conf:\t%s\n", _PATH_ACL_LDAPCONF);
 #else
@@ -535,7 +532,10 @@ int afp_options_parse(int ac, char **av, struct afp_options *options)
 
 	char *p;
 	char *tmp;		/* Used for error checking the result of strtol */
+	char *prog;		/* program name for messages */
 	int c, err = 0;
+
+	prog = (p = strrchr(av[0], '/')) ? p + 1 : av[0];
 
 	if (gethostname(options->hostname, sizeof(options->hostname)) < 0) {
 		perror("gethostname");
@@ -616,13 +616,13 @@ int afp_options_parse(int ac, char **av, struct afp_options *options)
 			if ((options->umask > 0777)) {
 				fprintf(stderr,
 					"%s: out of range umask setting provided\n",
-					p);
+					prog);
 				err++;
 			}
 			if (tmp[0] != '\0') {
 				fprintf(stderr,
 					"%s: invalid characters in umask setting provided\n",
-					p);
+					prog);
 				err++;
 			}
 			break;
@@ -631,7 +631,7 @@ int afp_options_parse(int ac, char **av, struct afp_options *options)
 		}
 	}
 	if (err || optind != ac) {
-		show_usage(p);
+		show_usage(prog);
 		exit(2);
 	}
 

@@ -31,17 +31,18 @@
 
 static size_t maxstatuslen = 0;
 
+/* Only AFP 2.x capabilities: no directory services, UUIDs or extended
+ * sleep (AFP 3). The UTF-8 server name is kept: it costs nothing and
+ * Mac OS X clients on AppleTalk can show a non-ASCII server name with it. */
 static void status_flags(char *data, const int notif,
-			 const unsigned char passwdbits, int flags)
+			 const unsigned char passwdbits)
 {
 	uint16_t status;
 
 	status = AFPSRVRINFO_COPY
 	    | AFPSRVRINFO_SRVSIGNATURE
 	    | AFPSRVRINFO_SRVMSGS
-	    | AFPSRVRINFO_FASTBOZO
-	    | AFPSRVRINFO_SRVRDIR
-	    | AFPSRVRINFO_SRVUTF8 | AFPSRVRINFO_EXTSLEEP;
+	    | AFPSRVRINFO_FASTBOZO | AFPSRVRINFO_SRVUTF8;
 
 	if (passwdbits & PASSWD_SET)	/* some uams may not allow this. */
 		status |= AFPSRVRINFO_PASSWD;
@@ -49,8 +50,6 @@ static void status_flags(char *data, const int notif,
 		status |= AFPSRVRINFO_NOSAVEPASSWD;
 	if (notif)		/* Default is yes */
 		status |= AFPSRVRINFO_SRVNOTIFY;
-	if (flags & OPTION_UUID)
-		status |= AFPSRVRINFO_UUID;
 
 	status = htons(status);
 	memcpy(data + AFPSTATUS_FLAGOFF, &status, sizeof(status));
@@ -344,8 +343,7 @@ void status_init(AFPConfig * aspconfig, const struct afp_options *options)
 	 * (16-bytes), network addresses, volume icon/mask 
 	 */
 
-	status_flags(status, options->server_notif, options->passwdbits,
-		     options->flags);
+	status_flags(status, options->server_notif, options->passwdbits);
 	/* returns offset to signature offset */
 	c = status_server(status, options->server ? options->server :
 			  options->hostname, options);

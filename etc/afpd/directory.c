@@ -22,7 +22,6 @@
 #include <atalk/util.h>
 #include <atalk/cnid.h>
 #include <atalk/logger.h>
-#include <atalk/uuid.h>
 #include <atalk/unix.h>
 #include <atalk/bstrlib.h>
 #include <atalk/bstradd.h>
@@ -2504,52 +2503,6 @@ int afp_mapid(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 		}
 		break;
 
-	case 5:		/* UUID -> username */
-	case 6:		/* UUID -> groupname */
-		if ((afp_version < 32)
-		    || !(obj->options.flags & OPTION_UUID))
-			return AFPERR_PARAM;
-		LOG(log_debug, logtype_afpd,
-		    "afp_mapid: valid UUID request");
-		uuidtype_t type;
-		len =
-		    getnamefromuuid((unsigned char *) ibuf, &name, &type);
-		if (len != 0)	/* its a error code, not len */
-			return AFPERR_NOITEM;
-		switch (type) {
-		case UUID_USER:
-			if ((pw = getpwnam(name)) == NULL)
-				return (AFPERR_NOITEM);
-			LOG(log_debug, logtype_afpd,
-			    "afp_mapid: name:%s -> uid:%d", name,
-			    pw->pw_uid);
-			id = htonl(UUID_USER);
-			memcpy(rbuf, &id, sizeof(id));
-			id = htonl(pw->pw_uid);
-			rbuf += sizeof(id);
-			memcpy(rbuf, &id, sizeof(id));
-			rbuf += sizeof(id);
-			*rbuflen = 2 * sizeof(id);
-			break;
-		case UUID_GROUP:
-			if ((gr = getgrnam(name)) == NULL)
-				return (AFPERR_NOITEM);
-			LOG(log_debug, logtype_afpd,
-			    "afp_mapid: group:%s -> gid:%d", name,
-			    gr->gr_gid);
-			id = htonl(UUID_GROUP);
-			memcpy(rbuf, &id, sizeof(id));
-			rbuf += sizeof(id);
-			id = htonl(gr->gr_gid);
-			memcpy(rbuf, &id, sizeof(id));
-			rbuf += sizeof(id);
-			*rbuflen = 2 * sizeof(id);
-			break;
-		default:
-			return AFPERR_MISC;
-		}
-		break;
-
 	default:
 		return (AFPERR_PARAM);
 	}
@@ -2584,7 +2537,6 @@ int afp_mapname(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	struct group *gr;
 	int len, sfunc;
 	u_int32_t id;
-	u_int16_t ulen;
 
 	ibuf++;
 	sfunc = (unsigned char) *ibuf++;
@@ -2599,15 +2551,6 @@ int afp_mapname(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	case 3:
 	case 4:
 		len = (unsigned char) *ibuf++;
-		break;
-	case 5:		/* username -> UUID  */
-	case 6:		/* groupname -> UUID */
-		if ((afp_version < 32)
-		    || !(obj->options.flags & OPTION_UUID))
-			return AFPERR_PARAM;
-		memcpy(&ulen, ibuf, sizeof(ulen));
-		len = ntohs(ulen);
-		ibuf += 2;
 		break;
 	default:
 		return (AFPERR_PARAM);
@@ -2652,24 +2595,6 @@ int afp_mapname(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 			id = htonl(id);
 			memcpy(rbuf, &id, sizeof(id));
 			*rbuflen = sizeof(id);
-			break;
-		case 5:	/* username -> UUID */
-			LOG(log_debug, logtype_afpd,
-			    "afp_mapname: name: %s", ibuf);
-			if (0 !=
-			    getuuidfromname(ibuf, UUID_USER,
-					    (unsigned char *) rbuf))
-				return AFPERR_NOITEM;
-			*rbuflen = UUID_BINSIZE;
-			break;
-		case 6:	/* groupname -> UUID */
-			LOG(log_debug, logtype_afpd,
-			    "afp_mapname: name: %s", ibuf);
-			if (0 !=
-			    getuuidfromname(ibuf, UUID_GROUP,
-					    (unsigned char *) rbuf))
-				return AFPERR_NOITEM;
-			*rbuflen = UUID_BINSIZE;
 			break;
 		}
 	}
