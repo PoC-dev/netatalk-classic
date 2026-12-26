@@ -619,7 +619,6 @@ int afp_moveandrename(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	char *oldname, *newname;
 	struct path *path;
 	int did;
-	int pdid;
 	int plen;
 	u_int16_t vid;
 	int rc;
@@ -680,7 +679,6 @@ int afp_moveandrename(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 		rc = AFPERR_NOOBJ;
 		goto exit;
 	}
-	pdid = curdir->d_did;
 	if (*path->m_name != '\0') {
 		rc = path_error(path, AFPERR_NOOBJ);
 		goto exit;
@@ -703,24 +701,9 @@ int afp_moveandrename(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	rc = moveandrename(vol, sdir, sdir_fd, oldname, newname, isdir);
 
 	if (rc == AFP_OK) {
-		char *upath =
-		    mtoupath(vol, newname, pdid);
-
-		if (NULL == upath) {
-			rc = AFPERR_PARAM;
-			goto exit;
-		}
+		/* the mode stays as it is, like with mv(1) */
 		curdir->d_offcnt++;
 		sdir->d_offcnt--;
-		if (!isdir) {
-			int admode = ad_mode("", 0777) | vol->v_fperm;
-
-			setfilmode(vol, upath, admode,
-				   path->st_valid ? &path->st : NULL);
-			vol->vfs->vfs_setfilmode(vol, upath, admode,
-						 path->st_valid ? &path->
-						 st : NULL);
-		}
 		setvoltime(obj, vol);
 	}
 
