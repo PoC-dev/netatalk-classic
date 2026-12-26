@@ -46,7 +46,7 @@ int tsockfd_create(char *host, char *port, int backlog)
 		LOG(log_error, logtype_default,
 		    "tsockfd_create: getaddrinfo: %s\n",
 		    gai_strerror(ret));
-		return 0;
+		return -1;
 	}
 
 	/* create a socket */

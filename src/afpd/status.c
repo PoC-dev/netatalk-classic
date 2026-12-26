@@ -399,8 +399,7 @@ void set_signature(struct afp_options *options)
 		goto server_signature_auto;	/* default */
 	} else if (strcmp(options->signatureopt, "host") == 0) {
 		LOG(log_warning, logtype_afpd,
-		    "WARNING: option \"-signature host\" is obsoleted. Switching back to auto.",
-		    options->signatureopt);
+		    "WARNING: option \"-signature host\" is obsoleted. Switching back to auto.");
 		goto server_signature_auto;	/* same as auto */
 	} else if (strncmp(options->signatureopt, "user", 4) == 0) {
 		goto server_signature_user;	/*  user string */

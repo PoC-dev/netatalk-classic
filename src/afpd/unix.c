@@ -340,7 +340,7 @@ int setdirmode(const struct vol *vol, const char *name, mode_t mode)
 	}
 
 	if ((dir = opendir(name)) == NULL) {
-		LOG(log_error, logtype_afpd, "setdirmode: opendir: %s",
+		LOG(log_error, logtype_afpd, "setdirmode: opendir(%s): %s",
 		    fullpathname(name), strerror(errno));
 		return (-1);
 	}

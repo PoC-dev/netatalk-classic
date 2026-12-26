@@ -236,11 +236,11 @@ static int write_vec(int fd, struct iovec *iov, ssize_t towrite, int vecs)
 			    strerror(errno));
 		else
 			LOG(log_error, logtype_cnid,
-			    "write_vec: short write: %d", len);
+			    "write_vec: short write: %zd", len);
 		return len;
 	}
 
-	LOG(log_maxdebug, logtype_cnid, "write_vec: wrote %d bytes", len);
+	LOG(log_maxdebug, logtype_cnid, "write_vec: wrote %zd bytes", len);
 
 	return len;
 }
@@ -364,7 +364,7 @@ static int dbd_rpc(CNID_private * db, struct cnid_dbd_rqst *rqst,
 	rply->name = nametmp;
 	if (rply->namelen && rply->namelen > len) {
 		LOG(log_error, logtype_cnid,
-		    "dbd_rpc: Error reading name (db_dir %s): %s name too long: %d. only wanted %d, garbage?",
+		    "dbd_rpc: Error reading name (db_dir %s): %s name too long: %zu. only wanted %zu, garbage?",
 		    db->db_dir, rply->name, rply->namelen, len);
 		return -1;
 	}

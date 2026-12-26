@@ -241,7 +241,7 @@ int comm_rcv(struct cnid_dbd_rqst *rqst, time_t timeout,
 	   needs zero terminated strings. */
 	rqst->name[rqst->namelen] = '\0';
 
-	LOG(log_maxdebug, logtype_cnid, "comm_rcv: got %u bytes",
+	LOG(log_maxdebug, logtype_cnid, "comm_rcv: got %zu bytes",
 	    b + rqst->namelen);
 
 	return 1;

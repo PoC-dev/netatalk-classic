@@ -332,7 +332,7 @@ int set_groups(AFPObj * obj, struct passwd *pwd)
 		free(groups);
 	if (NULL == (groups = calloc(ngroups, GROUPS_SIZE))) {
 		LOG(log_error, logtype_afpd, "login: %s calloc: %d",
-		    ngroups);
+		    pwd->pw_name, ngroups);
 		return -1;
 	}
 

@@ -87,7 +87,7 @@ bstring rel_path_in_vol(const char *path, const char *volpath)
 		case S_IFLNK:
 			EC_NULL_LOG(dname = strdup(path));
 			EC_ZERO_LOGSTR(chdir(dirname(dname)),
-				       "chdir(%s): %s", dirname,
+				       "chdir(%s): %s", dname,
 				       strerror(errno));
 			free(dname);
 			dname = NULL;

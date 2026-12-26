@@ -21,6 +21,7 @@
 
 #include <unistd.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
@@ -325,6 +326,8 @@ static int parseline(char *buf, struct volinfo *vol)
 			vol->v_vfs_ea = AFPVOL_EA_AD;
 		else if (strcasecmp(value, "AFPVOL_EA_SYS") == 0)
 			vol->v_vfs_ea = AFPVOL_EA_SYS;
+		else
+			vol->v_vfs_ea = AFPVOL_EA_NONE;
 		break;
 	default:
 		fprintf(stderr, "unknown volume information: %s, %s", buf,
@@ -485,15 +488,18 @@ int savevolinfo(const struct vol *vol, const char *Cnid_srv,
 	uid_t process_uid;
 	char buf[16348];
 	char item[MAXPATHLEN];
-	int fd;
+	int dirfd, fd;
 	int ret = 0;
+	struct stat vst, st;
 	struct flock lock;
 	const vol_opt_name_t *op = &vol_opt_names[0];
 	const vol_opt_name_t *cf = &vol_opt_casefold[0];
 
 	strlcpy(item, vol->v_path, sizeof(item));
-	strlcat(item, "/.AppleDesktop/", sizeof(item));
-	strlcat(item, VOLINFOFILE, sizeof(item));
+	strlcat(item, "/.AppleDesktop", sizeof(item));
+
+	if (stat(vol->v_path, &vst) != 0)
+		return -1;
 
 	process_uid = geteuid();
 	if (process_uid) {
@@ -502,9 +508,35 @@ int savevolinfo(const struct vol *vol, const char *Cnid_srv,
 		}
 	}
 
-	if ((fd = open(item, O_RDWR | O_CREAT, 0666)) < 0) {
-		LOG(log_debug, logtype_default, "Error opening %s: %s",
-		    item, strerror(errno));
+	/*
+	 * We are root here, in a directory the user can change: don't follow
+	 * symbolic links and don't touch hard links. The file goes to the
+	 * owner of the volume, nobody else may write it.
+	 */
+	fd = -1;
+	dirfd = open(item, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+	if (dirfd >= 0) {
+		fd = openat(dirfd, VOLINFOFILE,
+			    O_RDWR | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0644);
+		close(dirfd);
+	}
+	if (fd >= 0 && (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)
+			|| st.st_nlink != 1)) {
+		close(fd);
+		fd = -1;
+		errno = EPERM;
+	}
+	if (fd >= 0 && geteuid() == 0) {
+		if (fchown(fd, vst.st_uid, vst.st_gid) != 0
+		    || fchmod(fd, 0644) != 0)
+			LOG(log_warning, logtype_default,
+			    "can't set owner and mode of %s/%s: %s", item,
+			    VOLINFOFILE, strerror(errno));
+	}
+
+	if (fd < 0) {
+		LOG(log_debug, logtype_default, "Error opening %s/%s: %s",
+		    item, VOLINFOFILE, strerror(errno));
 		if (process_uid) {
 			if (seteuid(process_uid) == -1) {
 				LOG(log_error, logtype_default,

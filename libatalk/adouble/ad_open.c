@@ -264,15 +264,15 @@ static int ad_update(struct adouble *ad, const char *path)
 	off = ad->ad_eid[ADEID_RFORK].ade_off;
 	if (off > st.st_size) {
 		LOG(log_error, logtype_default,
-		    "ad_update: invalid resource fork offset. (off: %u)",
-		    off);
+		    "ad_update: invalid resource fork offset. (off: %lld)",
+		    (long long) off);
 		errno = EIO;
 		goto bail_lock;
 	}
 
 	if (ad->ad_eid[ADEID_RFORK].ade_len > st.st_size - off) {
 		LOG(log_error, logtype_default,
-		    "ad_update: invalid resource fork length. (rfork len: %u)",
+		    "ad_update: invalid resource fork length. (rfork len: %zd)",
 		    ad->ad_eid[ADEID_RFORK].ade_len);
 		errno = EIO;
 		goto bail_lock;
@@ -412,15 +412,15 @@ static int ad_convert(struct adouble *ad, const char *path)
 
 	if (off > st.st_size) {
 		LOG(log_error, logtype_default,
-		    "ad_v1tov2: invalid resource fork offset. (off: %u)",
-		    off);
+		    "ad_v1tov2: invalid resource fork offset. (off: %lld)",
+		    (long long) off);
 		errno = EIO;
 		goto bail_lock;
 	}
 
 	if (ad->ad_eid[ADEID_RFORK].ade_len > st.st_size - off) {
 		LOG(log_error, logtype_default,
-		    "ad_v1tov2: invalid resource fork length. (rfork len: %u)",
+		    "ad_v1tov2: invalid resource fork length. (rfork len: %zd)",
 		    ad->ad_eid[ADEID_RFORK].ade_len);
 		errno = EIO;
 		goto bail_lock;

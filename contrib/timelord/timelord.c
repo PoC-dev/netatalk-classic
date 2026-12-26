@@ -229,7 +229,7 @@ int main( int ac, char **av )
 	    break;
 
 	default :
-	    LOG(log_error, logtype_default, bad );
+	    LOG(log_error, logtype_default, "%s", bad );
 
 	    resp = htonl( TL_BAD );
 	    bcopy( &resp, buf, sizeof( resp ));

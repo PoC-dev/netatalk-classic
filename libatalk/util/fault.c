@@ -80,14 +80,14 @@ void netatalk_panic(const char *why)
 	backtrace_strings =
 	    backtrace_symbols(backtrace_stack, backtrace_size);
 
-	LOG(log_severe, logtype_default, "BACKTRACE: %d stack frames:",
+	LOG(log_severe, logtype_default, "BACKTRACE: %zu stack frames:",
 	    backtrace_size);
 
 	if (backtrace_strings) {
 		size_t i;
 
 		for (i = 0; i < backtrace_size; i++)
-			LOG(log_severe, logtype_default, " #%u %s", i,
+			LOG(log_severe, logtype_default, " #%zu %s", i,
 			    backtrace_strings[i]);
 
 		SAFE_FREE(backtrace_strings);

@@ -215,6 +215,23 @@ static const char *check_special_dirs(const char *name)
 }
 
 /*
+  Give a new AppleDouble file the owner and the mode of its file or folder. We
+  run with umask 0, so it would be writable for everybody.
+ */
+static void inherit_owner(struct adouble *adp, const char *adname,
+			  const struct stat *st)
+{
+	int fd = ad_meta_fileno(adp);
+
+	if (fchown(fd, st->st_uid, st->st_gid) < 0)
+		dbd_log(LOGSTD, "Could not chown \"%s\" (%s)", adname,
+			strerror(errno));
+	if (fchmod(fd, (st->st_mode & 0666) | S_IRUSR | S_IWUSR) < 0)
+		dbd_log(LOGSTD, "Could not chmod \"%s\" (%s)", adname,
+			strerror(errno));
+}
+
+/*
   Check for .AppleDouble file, create if missing
 */
 static int check_adfile(const char *fname, const struct stat *st)
@@ -266,12 +283,8 @@ static int check_adfile(const char *fname, const struct stat *st)
 		ad_setname(&ad, utompath((char *) fname,
 					 myvolinfo->v_maccharset));
 		ad_flush(&ad);
+		inherit_owner(&ad, adname, st);
 		ad_close_metadata(&ad);
-
-		if (chown(adname, st->st_uid, st->st_gid) < 0)
-			dbd_log(LOGSTD,
-				"Could not chown \"%s\" (%s)", adname, strerror(errno));
-		/* FIXME: should we inherit mode too here ? */
 	} else {
 		ad_init(&ad, myvolinfo->v_adouble,
 			myvolinfo->v_ad_options);
@@ -467,19 +480,18 @@ static int check_addir(int volroot)
 		/* Update name in ad file */
 		ad_setname(&ad, mname);
 		ad_flush(&ad);
-		ad_close_metadata(&ad);
 
 		/* Inherit owner/group from "." to ".AppleDouble" and ".Parent" */
 		if ((lstat(".", &st)) != 0) {
 			dbd_log(LOGSTD, "Couldnt stat %s: %s", cwdbuf,
 				strerror(errno));
+			ad_close_metadata(&ad);
 			return -1;
 		}
-		if (chown(ADv2_DIRNAME, st.st_uid, st.st_gid) < 0)
+		inherit_owner(&ad, myvolinfo->ad_path(".", ADFLAGS_DIR), &st);
+		ad_close_metadata(&ad);
+		if (lchown(ADv2_DIRNAME, st.st_uid, st.st_gid) < 0)
 			dbd_log(LOGSTD, "chown failed: \"%s\"", ADv2_DIRNAME);
-		if (chown(myvolinfo->ad_path(".", ADFLAGS_DIR), st.st_uid,
-		      st.st_gid) < 0)
-			dbd_log(LOGSTD, "chown failed: \"%s\"", myvolinfo->ad_path(".", ADFLAGS_DIR));
 	}
 
 	return 0;
@@ -789,8 +801,7 @@ static cnid_t check_cnid(const char *name, cnid_t did, struct stat *st,
 				    && (!(dbd_flags & DBD_FLAGS_SCAN))) {
 					dbd_log(LOGSTD,
 						"Writing CNID data for '%s/%s' to AppleDouble file",
-						cwdbuf, name,
-						ntohl(db_cnid));
+						cwdbuf, name);
 					ad_init(&ad, myvolinfo->v_adouble,
 						myvolinfo->v_ad_options);
 					if (ad_open_metadata
@@ -840,7 +851,7 @@ static cnid_t check_cnid(const char *name, cnid_t did, struct stat *st,
 			if (!(dbd_flags & DBD_FLAGS_SCAN)) {
 				dbd_log(LOGSTD,
 					"Writing CNID data for '%s/%s' to AppleDouble file",
-					cwdbuf, name, ntohl(db_cnid));
+					cwdbuf, name);
 				ad_init(&ad, myvolinfo->v_adouble,
 					myvolinfo->v_ad_options);
 				if (ad_open_metadata

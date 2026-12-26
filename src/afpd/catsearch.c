@@ -55,43 +55,15 @@
 #include "fork.h"
 
 
-struct finderinfo {
-	u_int32_t f_type;
-	u_int32_t creator;
-	u_int16_t attrs;	/* File attributes (high 8 bits) */
-	u_int16_t label;	/* Label (low 8 bits ) */
-	char reserved[22];	/* Unknown (at least for now...) */
-};
-
-typedef char packed_finder[ADEDLEN_FINDERI];
-
-/* Known attributes:
- * 0x04 - has a custom icon
- * 0x20 - name/icon is locked
- * 0x40 - is invisible
- * 0x80 - is alias
- *
- * Known labels:
- * 0x02 - project 2
- * 0x04 - project 1
- * 0x06 - personal
- * 0x08 - cool
- * 0x0a - in progress
- * 0x0c - hot
- * 0x0e - essential
+/*
+ * Search criteria. The values are kept as they come from the client: spec1 is
+ * the lower bound of dates, lengths and counts, or the wanted value of
+ * attributes and Finder info; spec2 is the upper bound, or the mask.
  */
-
-/* This is our search-criteria structure. */
 struct scrit {
 	u_int32_t rbitmap;	/* Request bitmap - which values should we check ? */
 	u_int16_t fbitmap, dbitmap;	/* file & directory bitmap - which values should we return ? */
-	u_int16_t attr;		/* File attributes */
-	time_t cdate;		/* Creation date */
-	time_t mdate;		/* Last modification date */
-	time_t bdate;		/* Last backup date */
-	u_int32_t pdid;		/* Parent DID */
-	u_int16_t offcnt;	/* Offspring count */
-	struct finderinfo finfo;	/* Finder info */
+	unsigned char spec1[64], spec2[64];	/* fixed size part */
 	char lname[64];		/* Long name */
 	char utf8name[514];	/* UTF8 or UCS2 name *//* for convert_charset dest_len parameter +2 */
 };
@@ -115,7 +87,7 @@ static int save_cidx = -1;	/* Saved index of currently scanned directory. */
 static struct dsitem *dstack = NULL;	/* Directory stack data... */
 static int dssize = 0;		/* Directory stack (allocated) size... */
 static int dsidx = 0;		/* First free item index... */
-static struct scrit c1, c2;	/* search criteria */
+static struct scrit c1;	/* search criteria */
 
 /* Clears directory stack. */
 static void clearstack(void)
@@ -139,6 +111,8 @@ static int addstack(char *uname, struct dir *dir, int pidx)
 		if (tmpds == NULL) {
 			clearstack();
 			free(dstack);
+			dstack = NULL;
+			dssize = 0;
 			return -1;
 		}
 		dstack = tmpds;
@@ -202,37 +176,151 @@ static struct adouble *adl_lkup(struct vol *vol, struct path *path,
 	return adp;
 }
 
-/* -------------------- */
-static struct finderinfo *unpack_buffer(struct finderinfo *finfo,
-					char *buffer)
+/* Size of a search criterion in the request, 0 if it can't be searched for. The
+ * bits from 9 on mean something else for files than for folders. */
+static size_t crit_size(const int bit)
 {
-	memcpy(&finfo->f_type, buffer + FINDERINFO_FRTYPEOFF,
-	       sizeof(finfo->f_type));
-	memcpy(&finfo->creator, buffer + FINDERINFO_FRCREATOFF,
-	       sizeof(finfo->creator));
-	memcpy(&finfo->attrs, buffer + FINDERINFO_FRFLAGOFF,
-	       sizeof(finfo->attrs));
-	memcpy(&finfo->label, buffer + FINDERINFO_FRFLAGOFF,
-	       sizeof(finfo->label));
-	finfo->attrs &= 0xff00;	/* high 8 bits */
-	finfo->label &= 0xff;	/* low 8 bits */
-
-	return finfo;
+	switch (bit) {
+	case FILPBIT_ATTR:
+	case FILPBIT_LNAME:
+		return 2;
+	case FILPBIT_PDID:
+	case FILPBIT_CDATE:
+	case FILPBIT_MDATE:
+	case FILPBIT_BDATE:
+		return 4;
+	case FILPBIT_FINFO:
+		return ADEDLEN_FINDERI;
+	case FILPBIT_DFLEN:	/* or DIRPBIT_OFFCNT */
+		if (c1.fbitmap && c1.dbitmap)
+			return 0;
+		return c1.dbitmap ? 2 : 4;
+	case FILPBIT_RFLEN:
+		return c1.dbitmap ? 0 : 4;
+	case FILPBIT_PDINFO:	/* UTF8 name */
+		return 2;
+	default:
+		return 0;
+	}
 }
 
-/* -------------------- */
-static struct finderinfo *unpack_finderinfo(struct vol *vol,
-					    struct path *path,
-					    struct adouble **adp,
-					    struct finderinfo *finfo,
-					    int islnk)
+/* Do the criteria which are not names match? The values are the same as those
+ * FPGetFileDirParms returns. */
+static int crit_values(struct vol *vol, struct path *path,
+		       struct adouble **adp)
 {
-	packed_finder buf;
-	void *ptr;
+	const unsigned char *lo = c1.spec1, *hi = c1.spec2;
+	const int isdir = S_ISDIR(path->st.st_mode);
+	int bit, ad_done = 0;
+	size_t i, size, buflen;
 
-	*adp = adl_lkup(vol, path, *adp);
-	ptr = get_finderinfo(vol, path->u_name, *adp, &buf, islnk);
-	return unpack_buffer(finfo, ptr);
+	for (bit = 0; bit < 16; bit++, lo += size, hi += size) {
+		unsigned char val[ADEDLEN_FINDERI];
+		u_int32_t v, l, h;
+		u_int16_t v16;
+
+		size = 0;
+		if (!(c1.rbitmap & (1U << bit)))
+			continue;
+		size = crit_size(bit);
+		if (bit == FILPBIT_LNAME || bit == FILPBIT_PDINFO)
+			continue;
+
+		if (!ad_done && bit != FILPBIT_PDID && bit != FILPBIT_DFLEN
+		    && !(isdir && bit == FILPBIT_MDATE)) {
+			*adp = adl_lkup(vol, path, *adp);
+			ad_done = 1;
+		}
+
+		v = 0;
+		switch (bit) {
+		case FILPBIT_ATTR:
+			if (*adp)
+				ad_getattr(*adp, &v16);
+			else
+				v16 = vol_inv_dots(vol)
+				    && *path->u_name == '.' ?
+				    htons(ATTRBIT_INVISIBLE) : 0;
+			memcpy(val, &v16, sizeof(v16));
+			break;
+		case FILPBIT_FINFO:
+			get_finderinfo(vol, path->u_name, *adp, val,
+				       S_ISLNK(path->st.st_mode));
+			break;
+		case FILPBIT_PDID:
+			v = isdir ? path->d_dir->d_pdid : path->d_dir->d_did;
+			break;
+		case FILPBIT_CDATE:
+			if (!*adp || ad_getdate(*adp, AD_DATE_CREATE, &v) < 0)
+				v = AD_DATE_FROM_UNIX(path->st.st_mtime);
+			break;
+		case FILPBIT_MDATE:
+			if (isdir || !*adp
+			    || ad_getdate(*adp, AD_DATE_MODIFY, &v) < 0
+			    || path->st.st_mtime > AD_DATE_TO_UNIX(v))
+				v = AD_DATE_FROM_UNIX(path->st.st_mtime);
+			break;
+		case FILPBIT_BDATE:
+			if (!*adp || ad_getdate(*adp, AD_DATE_BACKUP, &v) < 0)
+				v = AD_DATE_START;
+			break;
+		case FILPBIT_DFLEN:
+			if (isdir) {
+				if (getdirparams(vol, 1 << DIRPBIT_OFFCNT, path,
+						 path->d_dir, (char *) val,
+						 &buflen) != AFP_OK)
+					return 0;
+				memcpy(&v16, val, sizeof(v16));
+				v = htonl(ntohs(v16));
+			} else {
+				v = path->st.st_size > 0xffffffff ? 0xffffffff
+				    : htonl(path->st.st_size);
+			}
+			break;
+		case FILPBIT_RFLEN:
+			if (*adp)
+				v = (*adp)->ad_rlen > 0xffffffff ? 0xffffffff
+				    : htonl((*adp)->ad_rlen);
+			break;
+		}
+
+		/* value and mask */
+		if (bit == FILPBIT_ATTR || bit == FILPBIT_FINFO) {
+			for (i = 0; i < size; i++)
+				if ((val[i] ^ lo[i]) & hi[i])
+					return 0;
+			continue;
+		}
+
+		/* a range */
+		if (size == 2) {
+			memcpy(&v16, lo, sizeof(v16));
+			l = ntohs(v16);
+			memcpy(&v16, hi, sizeof(v16));
+			h = ntohs(v16);
+		} else {
+			memcpy(&l, lo, sizeof(l));
+			l = ntohl(l);
+			memcpy(&h, hi, sizeof(h));
+			h = ntohl(h);
+		}
+		v = ntohl(v);
+		if (bit == FILPBIT_CDATE || bit == FILPBIT_MDATE
+		    || bit == FILPBIT_BDATE) {
+			/* dates count from 2000 and are signed */
+			if ((int32_t) v < (int32_t) l
+			    || (int32_t) v > (int32_t) h)
+				return 0;
+		} else {
+			/* the specification doesn't say if a parent ID is a
+			 * range; without an upper bound it's a single value */
+			if (bit == FILPBIT_PDID && h == 0)
+				h = l;
+			if (v < l || v > h)
+				return 0;
+		}
+	}
+	return 1;
 }
 
 /* -------------------- */
@@ -247,15 +335,10 @@ static struct finderinfo *unpack_finderinfo(struct vol *vol,
 static int crit_check(struct vol *vol, struct path *path)
 {
 	int result = 0;
-	u_int16_t attr, flags = CONV_PRECOMPOSE;
-	struct finderinfo *finfo = NULL, finderinfo;
+	u_int16_t flags = CONV_PRECOMPOSE;
 	struct adouble *adp = NULL;
-	time_t c_date, b_date;
-	u_int32_t ac_date, ab_date;
 	static char convbuf[514];	/* for convert_charset dest_len parameter +2 */
 	size_t len;
-	int islnk;
-	islnk = S_ISLNK(path->st.st_mode);
 
 	if (S_ISDIR(path->st.st_mode)) {
 		if (!c1.dbitmap)
@@ -308,7 +391,7 @@ static int crit_check(struct vol *vol, struct path *path)
 				    path->m_name, -1, convbuf, 512)))
 			goto crit_check_ret;
 
-		if ((c1.rbitmap & (1 << CATPBIT_PARTIAL))) {
+		if ((c1.rbitmap & (1U << CATPBIT_PARTIAL))) {
 			if (strcasestr_w
 			    ((ucs2_t *) convbuf,
 			     (ucs2_t *) c1.lname) == NULL)
@@ -328,7 +411,7 @@ static int crit_check(struct vol *vol, struct path *path)
 			goto crit_check_ret;
 		}
 
-		if (c1.rbitmap & (1 << CATPBIT_PARTIAL)) {
+		if (c1.rbitmap & (1U << CATPBIT_PARTIAL)) {
 			if (strcasestr_w
 			    ((ucs2_t *) convbuf,
 			     (ucs2_t *) c1.utf8name) == NULL)
@@ -340,95 +423,8 @@ static int crit_check(struct vol *vol, struct path *path)
 	}
 
 
-	/* FIXME */
-	if ((unsigned) c2.mdate > 0x7fffffff)
-		c2.mdate = 0x7fffffff;
-	if ((unsigned) c2.cdate > 0x7fffffff)
-		c2.cdate = 0x7fffffff;
-	if ((unsigned) c2.bdate > 0x7fffffff)
-		c2.bdate = 0x7fffffff;
-
-	/* Check for modification date */
-	if ((c1.rbitmap & (1 << DIRPBIT_MDATE))) {
-		if (path->st.st_mtime < c1.mdate
-		    || path->st.st_mtime > c2.mdate)
-			goto crit_check_ret;
-	}
-
-	/* Check for creation date... */
-	if ((c1.rbitmap & (1 << DIRPBIT_CDATE))) {
-		c_date = path->st.st_mtime;
-		adp = adl_lkup(vol, path, adp);
-		if (adp && ad_getdate(adp, AD_DATE_CREATE, &ac_date) >= 0)
-			c_date = AD_DATE_TO_UNIX(ac_date);
-
-		if (c_date < c1.cdate || c_date > c2.cdate)
-			goto crit_check_ret;
-	}
-
-	/* Check for backup date... */
-	if ((c1.rbitmap & (1 << DIRPBIT_BDATE))) {
-		b_date = path->st.st_mtime;
-		adp = adl_lkup(vol, path, adp);
-		if (adp && ad_getdate(adp, AD_DATE_BACKUP, &ab_date) >= 0)
-			b_date = AD_DATE_TO_UNIX(ab_date);
-
-		if (b_date < c1.bdate || b_date > c2.bdate)
-			goto crit_check_ret;
-	}
-
-	/* Check attributes */
-	if ((c1.rbitmap & (1 << DIRPBIT_ATTR)) && c2.attr != 0) {
-		if ((adp = adl_lkup(vol, path, adp))) {
-			ad_getattr(adp, &attr);
-			if ((attr & c2.attr) != c1.attr)
-				goto crit_check_ret;
-		} else
-			goto crit_check_ret;
-	}
-
-	/* Check file type ID */
-	if ((c1.rbitmap & (1 << DIRPBIT_FINFO)) && c2.finfo.f_type != 0) {
-		finfo =
-		    unpack_finderinfo(vol, path, &adp, &finderinfo, islnk);
-		if (finfo->f_type != c1.finfo.f_type)
-			goto crit_check_ret;
-	}
-
-	/* Check creator ID */
-	if ((c1.rbitmap & (1 << DIRPBIT_FINFO)) && c2.finfo.creator != 0) {
-		if (!finfo) {
-			finfo =
-			    unpack_finderinfo(vol, path, &adp, &finderinfo,
-					      islnk);
-		}
-		if (finfo->creator != c1.finfo.creator)
-			goto crit_check_ret;
-	}
-
-	/* Check finder info attributes */
-	if ((c1.rbitmap & (1 << DIRPBIT_FINFO)) && c2.finfo.attrs != 0) {
-		if (!finfo) {
-			finfo =
-			    unpack_finderinfo(vol, path, &adp, &finderinfo,
-					      islnk);
-		}
-
-		if ((finfo->attrs & c2.finfo.attrs) != c1.finfo.attrs)
-			goto crit_check_ret;
-	}
-
-	/* Check label */
-	if ((c1.rbitmap & (1 << DIRPBIT_FINFO)) && c2.finfo.label != 0) {
-		if (!finfo) {
-			finfo =
-			    unpack_finderinfo(vol, path, &adp, &finderinfo,
-					      islnk);
-		}
-		if ((finfo->label & c2.finfo.label) != c1.finfo.label)
-			goto crit_check_ret;
-	}
-	/* FIXME: Attributes check ! */
+	if (!crit_values(vol, path, &adp))
+		goto crit_check_ret;
 
 	/* All criteria are met. */
 	result |= 1;
@@ -480,7 +476,7 @@ static int rslt_add(struct vol *vol, struct path *path, char **buf)
 /*!
  * This function performs a filesystem search
  *
- * Uses globals c1, c2, the search criteria
+ * Uses global c1, the search criteria
  *
  * @param vol       (r)  volume we are searching on ...
  * @param dir       (rw) directory we are starting from ...
@@ -517,9 +513,6 @@ static int catsearch(struct vol *vol,
 		result = AFPERR_CATCHNG;
 		goto catsearch_end;
 	}
-
-	/* FIXME: Category "offspring count ! */
-
 
 	/* We need to initialize all mandatory structures/variables and change working directory appropriate... */
 	if (*pos == 0) {
@@ -705,7 +698,7 @@ static int catsearch(struct vol *vol,
 /*!
  * This function performs a CNID db search
  *
- * Uses globals c1, c2, the search criteria
+ * Uses global c1, the search criteria
  *
  * @param vol       (r)  volume we are searching on ...
  * @param dir       (rw) directory we are starting from ...
@@ -865,10 +858,10 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	u_int16_t spec_len;
 	u_int32_t rmatches, reserved;
 	u_int32_t catpos[4];
-	u_int32_t pdid = 0;
-	int ret, rsize;
+	int bit, ret, rsize = 0;
 	u_int32_t nrecs = 0;
 	unsigned char *spec1, *spec2, *bspec1;
+	unsigned char *lname = NULL, *utf8name = NULL;
 	size_t len;
 	u_int16_t namelen;
 	u_int16_t flags;
@@ -884,7 +877,6 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	}
 
 	memset(&c1, 0, sizeof(c1));
-	memset(&c2, 0, sizeof(c2));
 
 	ibuf += 2;
 	memcpy(&vid, ibuf, sizeof(vid));
@@ -905,15 +897,15 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	ibuf += sizeof(catpos);
 
 	memcpy(&c1.fbitmap, ibuf, sizeof(c1.fbitmap));
-	c1.fbitmap = c2.fbitmap = ntohs(c1.fbitmap);
+	c1.fbitmap = ntohs(c1.fbitmap);
 	ibuf += sizeof(c1.fbitmap);
 
 	memcpy(&c1.dbitmap, ibuf, sizeof(c1.dbitmap));
-	c1.dbitmap = c2.dbitmap = ntohs(c1.dbitmap);
+	c1.dbitmap = ntohs(c1.dbitmap);
 	ibuf += sizeof(c1.dbitmap);
 
 	memcpy(&c1.rbitmap, ibuf, sizeof(c1.rbitmap));
-	c1.rbitmap = c2.rbitmap = ntohl(c1.rbitmap);
+	c1.rbitmap = ntohl(c1.rbitmap);
 	ibuf += sizeof(c1.rbitmap);
 
 	if (!(c1.fbitmap || c1.dbitmap)) {
@@ -925,7 +917,6 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	c1.dbitmap &= (1 << DIRPBIT_LNAME) | (1 << DIRPBIT_PDID);
 	spec_len = *(unsigned char *) ibuf;
 
-	/* Parse file specifications */
 	spec1 = (unsigned char *) ibuf;
 	spec2 = (unsigned char *) ibuf + spec_len + 2;
 
@@ -934,88 +925,35 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 
 	bspec1 = spec1;
 
-	/* File attribute bits... */
-	if (c1.rbitmap & (1 << FILPBIT_ATTR)) {
-		memcpy(&c1.attr, spec1, sizeof(c1.attr));
-		spec1 += sizeof(c1.attr);
-		memcpy(&c2.attr, spec2, sizeof(c2.attr));
-		spec2 += sizeof(c1.attr);
+	/* Parse file specifications. The values are packed in the order of the
+	 * bits; everything must lie within the request. */
+	if (spec1 > ibuf_end || spec2 > ibuf_end)
+		return AFPERR_PARAM;
+	for (bit = 0; bit < 16; bit++) {
+		if (!(c1.rbitmap & (1U << bit)))
+			continue;
+		if ((len = crit_size(bit)) == 0)
+			return AFPERR_BITMAP;
+		if (bit == FILPBIT_LNAME)
+			lname = spec1;
+		if (bit == FILPBIT_PDINFO)
+			utf8name = spec1;
+		if (spec1 + len > ibuf_end || spec2 + len > ibuf_end)
+			return AFPERR_PARAM;
+		memcpy(c1.spec1 + (spec1 - bspec1), spec1, len);
+		memcpy(c1.spec2 + (spec1 - bspec1), spec2, len);
+		spec1 += len;
+		spec2 += len;
 	}
-
-	/* Parent DID */
-	if (c1.rbitmap & (1 << FILPBIT_PDID)) {
-		memcpy(&c1.pdid, spec1, sizeof(pdid));
-		spec1 += sizeof(c1.pdid);
-		memcpy(&c2.pdid, spec2, sizeof(pdid));
-		spec2 += sizeof(c2.pdid);
-	}			/* FIXME: PDID - do we demarshall this argument ? */
-
-	/* Creation date */
-	if (c1.rbitmap & (1 << FILPBIT_CDATE)) {
-		memcpy(&c1.cdate, spec1, sizeof(c1.cdate));
-		spec1 += sizeof(c1.cdate);
-		c1.cdate = AD_DATE_TO_UNIX(c1.cdate);
-		memcpy(&c2.cdate, spec2, sizeof(c2.cdate));
-		spec2 += sizeof(c1.cdate);
-		ibuf += sizeof(c1.cdate);;
-		c2.cdate = AD_DATE_TO_UNIX(c2.cdate);
-	}
-
-	/* Modification date */
-	if (c1.rbitmap & (1 << FILPBIT_MDATE)) {
-		memcpy(&c1.mdate, spec1, sizeof(c1.mdate));
-		c1.mdate = AD_DATE_TO_UNIX(c1.mdate);
-		spec1 += sizeof(c1.mdate);
-		memcpy(&c2.mdate, spec2, sizeof(c2.mdate));
-		c2.mdate = AD_DATE_TO_UNIX(c2.mdate);
-		spec2 += sizeof(c1.mdate);
-	}
-
-	/* Backup date */
-	if (c1.rbitmap & (1 << FILPBIT_BDATE)) {
-		memcpy(&c1.bdate, spec1, sizeof(c1.bdate));
-		spec1 += sizeof(c1.bdate);
-		c1.bdate = AD_DATE_TO_UNIX(c1.bdate);
-		memcpy(&c2.bdate, spec2, sizeof(c2.bdate));
-		spec2 += sizeof(c2.bdate);
-		c2.bdate = AD_DATE_TO_UNIX(c2.bdate);
-	}
-
-	/* Finder info */
-	if (c1.rbitmap & (1 << FILPBIT_FINFO)) {
-		packed_finder buf;
-
-		memcpy(buf, spec1, sizeof(buf));
-		unpack_buffer(&c1.finfo, buf);
-		spec1 += sizeof(buf);
-
-		memcpy(buf, spec2, sizeof(buf));
-		unpack_buffer(&c2.finfo, buf);
-		spec2 += sizeof(buf);
-	}			/* Finder info */
-
-	if ((c1.rbitmap & (1 << DIRPBIT_OFFCNT)) != 0) {
-		/* Offspring count - only directories */
-		if (c1.fbitmap == 0) {
-			memcpy(&c1.offcnt, spec1, sizeof(c1.offcnt));
-			spec1 += sizeof(c1.offcnt);
-			c1.offcnt = ntohs(c1.offcnt);
-			memcpy(&c2.offcnt, spec2, sizeof(c2.offcnt));
-			spec2 += sizeof(c2.offcnt);
-			c2.offcnt = ntohs(c2.offcnt);
-		} else if (c1.dbitmap == 0) {
-			/* ressource fork length */
-		} else {
-			return AFPERR_BITMAP;	/* error */
-		}
-	}			/* Offspring count/ressource fork length */
 
 	/* Long name */
-	if (c1.rbitmap & (1 << FILPBIT_LNAME)) {
-		/* Get the long filename */
-		memcpy(tmppath, bspec1 + spec1[1] + 1,
-		       (bspec1 + spec1[1])[0]);
-		tmppath[(bspec1 + spec1[1])[0]] = 0;
+	if (lname) {
+		memcpy(&namelen, lname, sizeof(namelen));
+		spec1 = bspec1 + ntohs(namelen);
+		if (spec1 >= ibuf_end || spec1 + 1 + *spec1 > ibuf_end)
+			return AFPERR_PARAM;
+		memcpy(tmppath, spec1 + 1, *spec1);
+		tmppath[*spec1] = 0;
 		len =
 		    convert_string(vol->v_maccharset, CH_UCS2, tmppath, -1,
 				   c1.lname, sizeof(c1.lname));
@@ -1023,13 +961,11 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 			return AFPERR_PARAM;
 	}
 	/* UTF8 Name */
-	if (c1.rbitmap & (1 << FILPBIT_PDINFO)) {
+	if (utf8name) {
 
 		/* offset: comes from the client, so the name it points
 		 * to must lie within the request */
-		if (spec1 + sizeof(namelen) > ibuf_end)
-			return AFPERR_PARAM;
-		memcpy(&namelen, spec1, sizeof(namelen));
+		memcpy(&namelen, utf8name, sizeof(namelen));
 		namelen = ntohs(namelen);
 
 		spec1 = bspec1 + namelen + 4;	/* Skip Unicode Hint */
@@ -1063,7 +999,7 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 	/* Call search */
 	*rbuflen = 24;
 	if ((c1.rbitmap & (1 << FILPBIT_PDINFO))
-	    && !(c1.rbitmap & (1 << CATPBIT_PARTIAL))
+	    && !(c1.rbitmap & (1U << CATPBIT_PARTIAL))
 	    && (strcmp(vol->v_cnidscheme, "dbd") == 0)
 	    && (vol->v_flags & AFPVOL_SEARCHDB))
 		/* we've got a name and it's a dbd volume, so search CNID database */

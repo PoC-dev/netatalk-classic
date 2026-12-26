@@ -37,6 +37,8 @@
 #include <string.h>
 #include <signal.h>
 #include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
 #include <sys/time.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
@@ -289,9 +291,9 @@ static int maybe_start_dbd(char *dbdpn, struct volinfo *volinfo)
 }
 
 /* ------------------ */
-static int set_dbdir(char *dbdir)
+static int set_dbdir(char *dbdir, const char *volpath)
 {
-	int len;
+	int len, fd;
 	struct stat st;
 
 	len = strlen(dbdir);
@@ -307,10 +309,23 @@ static int set_dbdir(char *dbdir)
 		len++;
 	}
 	strcpy(dbdir + len, DBHOME);
-	if (stat(dbdir, &st) < 0 && mkdir(dbdir, 0755) < 0) {
-		LOG(log_error, logtype_cnid,
-		    "set_dbdir: mkdir failed for %s", dbdir);
-		return -1;
+	if (stat(dbdir, &st) < 0) {
+		if (mkdir(dbdir, 0755) < 0) {
+			LOG(log_error, logtype_cnid,
+			    "set_dbdir: mkdir failed for %s", dbdir);
+			return -1;
+		}
+		/* cnid_dbd runs as the owner of this directory: make that the
+		 * owner of the volume, else it would stay root */
+		if (geteuid() == 0 && stat(volpath, &st) == 0) {
+			fd = open(dbdir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+			if (fd < 0 || fchown(fd, st.st_uid, st.st_gid) < 0)
+				LOG(log_error, logtype_cnid,
+				    "set_dbdir: can't change owner of %s: %s",
+				    dbdir, strerror(errno));
+			if (fd >= 0)
+				close(fd);
+		}
 	}
 	return 0;
 }
@@ -443,14 +458,19 @@ static int setlimits(void)
 		exit(1);
 	}
 	if (rlim.rlim_cur != RLIM_INFINITY && rlim.rlim_cur < 65535) {
+		const rlim_t max = rlim.rlim_max;
+
 		rlim.rlim_cur = 65535;
 		if (rlim.rlim_max != RLIM_INFINITY
 		    && rlim.rlim_max < 65535)
 			rlim.rlim_max = 65535;
 		if (setrlimit(RLIMIT_NOFILE, &rlim) != 0) {
-			LOG(log_error, logtype_afpd, "setlimits: %s",
-			    strerror(errno));
-			exit(1);
+			/* only root may raise the maximum: take what we get */
+			LOG(log_note, logtype_cnid,
+			    "setlimits: %s, limited to %lu open files",
+			    strerror(errno), (unsigned long) max);
+			rlim.rlim_cur = rlim.rlim_max = max;
+			setrlimit(RLIMIT_NOFILE, &rlim);
 		}
 	}
 	return 0;
@@ -661,7 +681,7 @@ int main(int argc, char *argv[])
 			goto loop_end;
 		}
 
-		if (set_dbdir(volinfo->v_dbpath) < 0) {
+		if (set_dbdir(volinfo->v_dbpath, volinfo->v_path) < 0) {
 			goto loop_end;
 		}
 

@@ -444,6 +444,10 @@ struct dir *dirlookup(const struct vol *vol, cnid_t did)
 	} else if (did == DIRDID_ROOT) {
 		ret = vol->v_root;
 		goto exit;
+	} else if (ntohl(did) < CNID_START) {
+		/* reserved, never given out; the client may ask nevertheless */
+		afp_errno = AFPERR_NOOBJ;
+		goto exit;
 	}
 
 	/* Search the cache */
@@ -562,6 +566,8 @@ struct dir *dirlookup(const struct vol *vol, cnid_t did)
 		goto exit;
 	}
 
+	fullpath = NULL;	/* belongs to ret now */
+
 	/* Add it to the cache only if it's a dir */
 	if (dircache_add(vol, ret) != 0) {	/* 7 */
 		err = 1;
@@ -627,7 +633,7 @@ int caseenumerate(const struct vol *vol, struct path *path,
 
 	if (NULL == (dp = opendir("."))) {
 		LOG(log_debug, logtype_afpd,
-		    "caseenumerate: opendir failed: %s", dir->d_u_name);
+		    "caseenumerate: opendir failed: %s", cfrombstr(dir->d_u_name));
 		return -1;
 	}
 
@@ -1024,7 +1030,7 @@ struct path *cname(struct vol *vol, struct dir *dir, char **cpath)
 		}
 
 		/* 6 */
-		for (p = path; *data != 0 && len > 0; len--) {
+		for (p = path; len > 0 && *data != 0; len--) {
 			*p++ = *data++;
 			if (p > &path[UTF8FILELEN_EARLY]) {	/* FIXME safeguard, limit of early Mac OS X */
 				afp_errno = AFPERR_PARAM;
@@ -1993,12 +1999,12 @@ int afp_syncdir(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 		}
 
 		LOG(log_debug, logtype_afpd, "afp_syncdir: dir: '%s'",
-		    dir->d_u_name);
+		    cfrombstr(dir->d_u_name));
 
 		dfd = dirfd(dp);
 		if (fsync(dfd) < 0)
 			LOG(log_error, logtype_afpd,
-			    "afp_syncdir(%s):  %s", dir->d_u_name,
+			    "afp_syncdir(%s):  %s", cfrombstr(dir->d_u_name),
 			    strerror(errno));
 		closedir(dp);	/* closes dfd too */
 #endif
@@ -2214,7 +2220,7 @@ int deletecurdir(struct vol *vol)
 			    && !S_ISLNK(st.st_mode)) {
 				LOG(log_error, logtype_afpd,
 				    "deletecurdir(\"%s\"): not empty",
-				    curdir->d_fullpath);
+				    cfrombstr(curdir->d_fullpath));
 				closedir(dp);
 				return AFPERR_DIRNEMPT;
 			}

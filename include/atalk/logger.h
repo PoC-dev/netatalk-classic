@@ -190,10 +190,19 @@ void unsetuplog(const char *logstr);
 void set_processname(const char *processname);
 
 /* LOG macro func no.1: log the message to file */
+/* let the compiler check the arguments against the format string */
+#ifndef PRINTF_ATTR
+#ifdef __GNUC__
+#define PRINTF_ATTR(fmt, args) __attribute__((format(printf, fmt, args)))
+#else
+#define PRINTF_ATTR(fmt, args)
+#endif
+#endif
 UAM_MODULE_EXPORT void make_log_entry(enum loglevels loglevel,
 				      enum logtypes logtype,
 				      const char *file, int line,
-				      char *message, ...);
+				      const char *message, ...)
+    PRINTF_ATTR(5, 6);
 
 /*
  * How to write a LOG macro:

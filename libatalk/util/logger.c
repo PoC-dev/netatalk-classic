@@ -488,7 +488,7 @@ static void make_syslog_entry(enum loglevels loglevel,
    So it must be shorter than MAXLOGSIZE
    ------------------------------------------------------------------------- */
 void make_log_entry(enum loglevels loglevel, enum logtypes logtype,
-		    const char *file, int line, char *message, ...)
+		    const char *file, int line, const char *message, ...)
 {
 	/* fn is not reentrant but is used in signal handler
 	 * with LOGGER it's a little late source name and line number

@@ -2454,27 +2454,44 @@ static int create_special_folder(const struct vol *vol,
 	return 0;
 }
 
+/*
+ * Create the special folders as the owner of the volume. The logged in user may
+ * have no write permission, and folders created by root would lock out both.
+ */
 static void handle_special_folders(const struct vol *vol)
 {
 	const _special_folder *p = &special_folders[0];
-	uid_t process_uid;
+	uid_t process_uid = geteuid();
+	gid_t process_gid = getegid();
+	struct stat st;
+	int switched = 0;
 
-	process_uid = geteuid();
-	if (process_uid) {
-		if (seteuid(0) == -1) {
-			process_uid = 0;
+	if (stat(vol->v_path, &st) != 0) {
+		LOG(log_error, logtype_afpd, "handle_special_folders: %s: %s",
+		    vol->v_path, strerror(errno));
+		return;
+	}
+
+	if (process_uid == 0 || seteuid(0) == 0) {
+		switched = 1;
+		if (setegid(st.st_gid) != 0 || seteuid(st.st_uid) != 0) {
+			LOG(log_error, logtype_afpd,
+			    "handle_special_folders: can't switch to %i/%i: %s",
+			    st.st_uid, st.st_gid, strerror(errno));
+			p = NULL;
 		}
 	}
 
-	for (; p->name != NULL; p++) {
+	for (; p && p->name != NULL; p++) {
 		create_special_folder(vol, p);
 	}
 
-	if (process_uid) {
-		if (seteuid(process_uid) == -1) {
-			LOG(log_error, logtype_logger,
-			    "handle_special_folders: can't seteuid back to %i (%s)",
-			    process_uid, strerror(errno));
+	if (switched) {
+		if (seteuid(0) != 0 || setegid(process_gid) != 0
+		    || seteuid(process_uid) != 0) {
+			LOG(log_error, logtype_afpd,
+			    "handle_special_folders: can't switch back to %i/%i: %s",
+			    process_uid, process_gid, strerror(errno));
 			exit(EXITERR_SYS);
 		}
 	}

@@ -22,6 +22,7 @@
 #include <signal.h>
 
 #include <atalk/ftw.h>
+#include <atalk/logger.h>
 #include <atalk/volinfo.h>
 #include <atalk/cnid.h>
 
@@ -53,7 +54,7 @@ typedef struct {
 } afpvol_t;
 
 extern int log_verbose;             /* Logging flag */
-extern void _log(enum logtype lt, char *fmt, ...);
+extern void _log(enum logtype lt, char *fmt, ...) PRINTF_ATTR(2, 3);
 
 extern int ad_ls(int argc, char **argv);
 extern int ad_cp(int argc, char **argv);

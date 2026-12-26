@@ -84,6 +84,7 @@ int atp_sresp(ATP ah,		/* open atp handle */
 #endif				/* EBUG */
 	if (ah->atph_rxo) {
 		if ((save_buf = atp_alloc_buf()) == NULL) {
+			atp_free_buf(resp_buf);
 			return -1;
 		}
 		for (i = 0; i < 8;
@@ -130,6 +131,8 @@ int atp_sresp(ATP ah,		/* open atp handle */
 						     atpxo_packet[i]);
 					}
 					atp_free_buf(save_buf);
+				} else {
+					atp_free_buf(resp_buf);
 				}
 				return -1;
 			}

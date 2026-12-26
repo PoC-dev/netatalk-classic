@@ -316,9 +316,10 @@ int ad_fcntl_lock(struct adouble *ad, const u_int32_t eid,
 	lock.l_whence = SEEK_SET;
 	lock.l_len = len;
 
-	/* byte_lock(len=-1) lock whole file */
+	/* byte_lock(len=-1) lock whole file, up to the place where the locks
+	 * for open and deny modes are if there is no AppleDouble file */
 	if (len == BYTELOCK_MAX) {
-		lock.l_len -= lock.l_start;	/* otherwise  EOVERFLOW error */
+		lock.l_len = (off_t) AD_FILELOCK_BASE - lock.l_start;
 	}
 
 	/* see if it's locked by another fork. 

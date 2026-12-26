@@ -638,6 +638,9 @@ int afp_addcomment(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 	if (NULL == (path = cname(vol, dir, &ibuf))) {
 		return get_afp_errno(AFPERR_NOOBJ);
 	}
+	if (path->st_errno == ENOENT) {
+		return AFPERR_NOOBJ;
+	}
 
 	if ((u_long) ibuf & 1) {
 		ibuf++;
@@ -718,6 +721,9 @@ int afp_getcomment(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 	if (NULL == (s_path = cname(vol, dir, &ibuf))) {
 		return get_afp_errno(AFPERR_NOOBJ);
 	}
+	if (s_path->st_errno == ENOENT) {
+		return AFPERR_NOOBJ;
+	}
 
 	return ad_getcomment(vol, s_path, rbuf, rbuflen);
 }
@@ -789,6 +795,9 @@ int afp_rmvcomment(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 
 	if (NULL == (s_path = cname(vol, dir, &ibuf))) {
 		return get_afp_errno(AFPERR_NOOBJ);
+	}
+	if (s_path->st_errno == ENOENT) {
+		return AFPERR_NOOBJ;
 	}
 
 	return ad_rmvcomment(vol, s_path);

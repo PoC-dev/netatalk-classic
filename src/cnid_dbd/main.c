@@ -22,6 +22,8 @@
 #ifdef HAVE_SYS_STAT_H
 #include <sys/stat.h>
 #endif				/* HAVE_SYS_STAT_H */
+#include <dirent.h>
+#include <grp.h>
 #include <time.h>
 
 #include <netatalk/endian.h>
@@ -242,6 +244,63 @@ static int loop(struct db_param *dbp)
 }
 
 /* ------------------------ */
+/*
+ * Hand a database that belongs to root, as older versions and the command dbd
+ * created it, over to the owner of the volume. Otherwise we would stay root.
+ * Only for a database inside the volume; no links are followed or changed.
+ */
+static void take_over_db(const char *dir)
+{
+	struct stat vst, st;
+	struct dirent *ep;
+	DIR *dp;
+	int dirfd, fd;
+	size_t len = strlen(volinfo.v_path);
+
+	if (getuid() != 0 || stat(volinfo.v_path, &vst) < 0
+	    || strncmp(dir, volinfo.v_path, len) != 0
+	    || strcmp(dir + len + strspn(dir + len, "/"), ".AppleDB") != 0)
+		return;
+
+#define NEWUID(s) ((s).st_uid == 0 ? vst.st_uid : (uid_t) -1)
+#define NEWGID(s) ((s).st_gid == 0 ? vst.st_gid : (gid_t) -1)
+#define IS_ROOTS(s) (((s).st_uid == 0 && vst.st_uid != 0) \
+		     || ((s).st_gid == 0 && vst.st_gid != 0))
+
+	dirfd = open(dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+	if (dirfd < 0)
+		return;
+	if (fstat(dirfd, &st) < 0 || !IS_ROOTS(st)
+	    || (dp = fdopendir(dirfd)) == NULL) {
+		close(dirfd);
+		return;
+	}
+
+	LOG(log_note, logtype_cnid,
+	    "\"%s\" belongs to root, changing it to %i/%i", dir,
+	    (int) vst.st_uid, (int) vst.st_gid);
+
+	while ((ep = readdir(dp)) != NULL) {
+		struct stat fst;
+
+		fd = openat(dirfd, ep->d_name,
+			    O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+		if (fd < 0)
+			continue;
+		if (fstat(fd, &fst) == 0 && S_ISREG(fst.st_mode)
+		    && fst.st_nlink == 1 && IS_ROOTS(fst)
+		    && fchown(fd, NEWUID(fst), NEWGID(fst)) < 0)
+			LOG(log_error, logtype_cnid, "chown %s/%s: %s", dir,
+			    ep->d_name, strerror(errno));
+		close(fd);
+	}
+	if (fchown(dirfd, NEWUID(st), NEWGID(st)) < 0)
+		LOG(log_error, logtype_cnid, "chown %s: %s", dir,
+		    strerror(errno));
+	closedir(dp);
+}
+
+/* ------------------------ */
 static void switch_to_user(char *dir)
 {
 	struct stat st;
@@ -260,7 +319,12 @@ static void switch_to_user(char *dir)
 	if (!getuid()) {
 		LOG(log_debug, logtype_cnid, "Setting uid/gid to %i/%i",
 		    st.st_uid, st.st_gid);
-		if (setgid(st.st_gid) < 0 || setuid(st.st_uid) < 0) {
+		if (st.st_uid == 0)
+			LOG(log_warning, logtype_cnid,
+			    "\"%s\" belongs to root, cnid_dbd keeps root privileges",
+			    dir);
+		if (setgroups(0, NULL) < 0 || setgid(st.st_gid) < 0
+		    || setuid(st.st_uid) < 0) {
 			LOG(log_error, logtype_cnid, "uid/gid: %s",
 			    strerror(errno));
 			exit(1);
@@ -349,6 +413,7 @@ int main(int argc, char *argv[])
 	}
 	LOG(log_debug, logtype_cnid, "db dir: \"%s\"", dbpath);
 
+	take_over_db(dbpath);
 	switch_to_user(dbpath);
 
 	/* Get db lock */
@@ -369,7 +434,7 @@ int main(int argc, char *argv[])
 		LOG(log_warning, logtype_cnid,
 		    "main: too many CNID db opening attempts, wiping the slate clean");
 		if (chdir(dbpath) < 0)
-			LOG(log_error, logtype_cnid, "main: could not chdir to \"%s\"", dbpath, strerror(errno));
+			LOG(log_error, logtype_cnid, "main: could not chdir to \"%s\": %s", dbpath, strerror(errno));
 		if (system("rm -f cnid2.db lock log.* __db.*") < 0)
 			LOG(log_error, logtype_cnid, "main: could not rm things");
 		if ((db_locked = get_lock(LOCK_EXCL, dbpath)) != LOCK_EXCL) {

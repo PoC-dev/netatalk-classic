@@ -258,9 +258,8 @@ static int moveandrename(const struct vol *vol,
 	adflags = 0;
 
 	if (!isdir) {
-		if ((oldunixname =
-		     strdup(mtoupath
-			    (vol, oldname, sdir->d_did))) == NULL)
+		if ((upath = mtoupath(vol, oldname, sdir->d_did)) == NULL
+		    || (oldunixname = strdup(upath)) == NULL)
 			return AFPERR_PARAM;	/* can't convert */
 		id = cnid_get(vol->v_cdb, sdir->d_did, oldunixname,
 			      strlen(oldunixname));
@@ -277,10 +276,11 @@ static int moveandrename(const struct vol *vol,
 		}
 	} else {
 		id = sdir->d_did;	/* we already have the CNID */
-		if ((oldunixname =
-		     strdup(ctoupath
-			    (vol, dirlookup(vol, sdir->d_pdid),
-			     oldname))) == NULL)
+		struct dir *pdir = dirlookup(vol, sdir->d_pdid);
+
+		if (pdir == NULL
+		    || (upath = ctoupath(vol, pdir, oldname)) == NULL
+		    || (oldunixname = strdup(upath)) == NULL)
 			return AFPERR_PARAM;
 		adflags = ADFLAGS_DIR;
 	}
@@ -295,8 +295,10 @@ static int moveandrename(const struct vol *vol,
 	 */
 
 	if (sdir_fd != -1) {
-		if ((cwd_fd = open(".", O_RDONLY)) == -1)
-			return AFPERR_MISC;
+		if ((cwd_fd = open(".", O_RDONLY)) == -1) {
+			rc = AFPERR_MISC;
+			goto exit;
+		}
 		if (fchdir(sdir_fd) != 0) {
 			rc = AFPERR_MISC;
 			goto exit;

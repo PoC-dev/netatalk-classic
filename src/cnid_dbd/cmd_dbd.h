@@ -4,6 +4,7 @@
 #include <signal.h>
 #include <limits.h>
 
+#include <atalk/logger.h>
 #include <atalk/volinfo.h>
 #include "dbif.h"
 
@@ -28,7 +29,7 @@ extern int nocniddb; /* Dont open CNID database, only scan filesystem */
 extern int db_locked; /* have we got the fcntl lock on lockfd ? */
 extern volatile sig_atomic_t alarmed;
 
-void dbd_log(enum logtype lt, char *fmt, ...);
+void dbd_log(enum logtype lt, char *fmt, ...) PRINTF_ATTR(2, 3);
 int cmd_dbd_scanvol(DBD *dbd, struct volinfo *volinfo, dbd_flags_t flags);
 
 #endif /* CMD_DBD_H */

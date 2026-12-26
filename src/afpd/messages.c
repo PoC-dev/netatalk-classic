@@ -92,8 +92,8 @@ void readmessage(AFPObj * obj)
 
 		if ((rc = unlink(filename)) != 0)
 			LOG(log_error, logtype_afpd,
-			    "File '%s' could not be deleted",
-			    strerror(errno));
+			    "File '%s' could not be deleted: %s",
+			    filename, strerror(errno));
 
 		/* Drop privs again, failing this is very bad */
 		if (seteuid(euid) < 0) {
@@ -103,13 +103,7 @@ void readmessage(AFPObj * obj)
 			exit(EXITERR_SYS);
 		}
 
-		if (rc < 0) {
-			LOG(log_error, logtype_afpd,
-			    "Error deleting %s: %s", filename,
-			    strerror(rc));
-		}
-
-		else {
+		if (rc == 0) {
 			if (debug)
 				LOG(log_debug9, logtype_afpd, "Deleted %s",
 				    filename);

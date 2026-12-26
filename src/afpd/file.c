@@ -1176,6 +1176,9 @@ int afp_copyfile(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	if (path_isadir(s_path)) {
 		return (AFPERR_BADTYPE);
 	}
+	if (s_path->st_errno == ENOENT) {
+		return AFPERR_NOOBJ;
+	}
 
 	/* don't allow copies when the file is open.
 	 * XXX: the spec only calls for read/deny write access.
@@ -1999,7 +2002,9 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	int crossdev;
 
 	int slen, dlen;
-	u_int32_t sid, did;
+	u_int32_t sid, did;	/* folders */
+	cnid_t s_id = CNID_INVALID, d_id = CNID_INVALID;	/* files */
+	u_int32_t s_cdate, d_cdate;
 	u_int16_t vid;
 
 	uid_t uid;
@@ -2059,7 +2064,7 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 
 	/* look for the source cnid. if it doesn't exist, don't worry about
 	 * it. */
-	sid = cnid_lookup(vol->v_cdb, &srcst, sdir->d_did, supath, slen =
+	s_id = cnid_lookup(vol->v_cdb, &srcst, sdir->d_did, supath, slen =
 			  strlen(supath));
 
 	if (NULL == (dir = dirlookup(vol, did))) {
@@ -2103,7 +2108,7 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 
 	/* look for destination id. */
 	upath = path->u_name;
-	did = cnid_lookup(vol->v_cdb, &destst, curdir->d_did, upath, dlen =
+	d_id = cnid_lookup(vol->v_cdb, &destst, curdir->d_did, upath, dlen =
 			  strlen(upath));
 
 	/* construct a temp name.
@@ -2150,18 +2155,18 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	/* id's need switching. src -> dest and dest -> src. 
 	 * we need to re-stat() if it was a cross device copy.
 	 */
-	if (sid)
-		cnid_delete(vol->v_cdb, sid);
-	if (did)
-		cnid_delete(vol->v_cdb, did);
+	if (s_id)
+		cnid_delete(vol->v_cdb, s_id);
+	if (d_id)
+		cnid_delete(vol->v_cdb, d_id);
 
-	if ((did
+	if ((d_id
 	     && ((crossdev && ostat(upath, &srcst, vol_syml_opt(vol)) < 0)
-		 || cnid_update(vol->v_cdb, did, &srcst, curdir->d_did,
+		 || cnid_update(vol->v_cdb, d_id, &srcst, curdir->d_did,
 				upath, dlen) < 0))
-	    || (sid
+	    || (s_id
 		&& ((crossdev && ostat(p, &destst, vol_syml_opt(vol)) < 0)
-		    || cnid_update(vol->v_cdb, sid, &destst, sdir->d_did,
+		    || cnid_update(vol->v_cdb, s_id, &destst, sdir->d_did,
 				   supath, slen) < 0))
 	    ) {
 		switch (errno) {
@@ -2176,17 +2181,30 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	}
 
 	/* here we need to reopen if crossdev */
-	if (sid
-	    && ad_setid(addp, destst.st_dev, destst.st_ino, sid,
+	if (s_id
+	    && ad_setid(addp, destst.st_dev, destst.st_ino, s_id,
 			sdir->d_did, vol->v_stamp)) {
 		ad_flush(addp);
 	}
 
-	if (did
-	    && ad_setid(adsp, srcst.st_dev, srcst.st_ino, did,
+	if (d_id
+	    && ad_setid(adsp, srcst.st_dev, srcst.st_ino, d_id,
 			curdir->d_did, vol->v_stamp)) {
 		ad_flush(adsp);
 	}
+
+	/* like name, folder and ID, the creation date stays with the catalog
+	 * entry, only the contents move */
+	if (ad_getdate(adsp, AD_DATE_CREATE, &s_cdate) < 0)
+		s_cdate = AD_DATE_FROM_UNIX(srcst.st_mtime);
+	if (ad_getdate(addp, AD_DATE_CREATE, &d_cdate) < 0)
+		d_cdate = AD_DATE_FROM_UNIX(destst.st_mtime);
+	if (ad_meta_fileno(adsp) != -1
+	    && ad_setdate(adsp, AD_DATE_CREATE, d_cdate) == 0)
+		ad_flush(adsp);
+	if (ad_meta_fileno(addp) != -1
+	    && ad_setdate(addp, AD_DATE_CREATE, s_cdate) == 0)
+		ad_flush(addp);
 
 	/* change perms, src gets dest perm and vice versa */
 
@@ -2195,8 +2213,9 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	if (seteuid(0)) {
 		LOG(log_error, logtype_afpd, "seteuid failed %s",
 		    strerror(errno));
-		err = AFP_OK;	/* ignore error */
-		goto err_temp_to_dest;
+		/* the files are exchanged, only their permissions are not */
+		err = AFP_OK;
+		goto err_exchangefile;
 	}
 
 	/*
@@ -2219,7 +2238,6 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	path->u_name = p;
 
 	setfilunixmode(vol, path, srcst.st_mode);
-	LOG(log_error, logtype_afpd, "set %s mode to %i", path, srcst.st_mode);
 	setfilowner(vol, srcst.st_uid, srcst.st_gid, path);
 
 	if (setegid(gid) < 0) {
@@ -2265,9 +2283,11 @@ int afp_exchangefiles(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	}
 
 	struct dir *cached;
-	if ((cached = dircache_search_by_did(vol, sid)) != NULL)
+	if (s_id != CNID_INVALID
+	    && (cached = dircache_search_by_did(vol, s_id)) != NULL)
 		(void) dir_remove(vol, cached);
-	if ((cached = dircache_search_by_did(vol, did)) != NULL)
+	if (d_id != CNID_INVALID
+	    && (cached = dircache_search_by_did(vol, d_id)) != NULL)
 		(void) dir_remove(vol, cached);
 
 	return err;

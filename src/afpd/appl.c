@@ -425,7 +425,7 @@ int afp_getappl(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	len = m - utomname;
 	p = utomname;
 
-	if (p[len - 1] == '\0') {
+	if (len > 0 && p[len - 1] == '\0') {
 		len--;
 	}
 #endif				/* APPLCNAME */

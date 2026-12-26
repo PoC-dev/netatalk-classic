@@ -168,7 +168,7 @@ static int unpack_header(struct ea * restrict ea)
         (*(ea->ea_entries))[count].ea_namelen = strlen((*(ea->ea_entries))[count].ea_name);
         buf += (*(ea->ea_entries))[count].ea_namelen + 1;
 
-        LOG(log_maxdebug, logtype_afpd, "unpack_header: entry no:%u,\"%s\", size: %u, namelen: %u", count,
+        LOG(log_maxdebug, logtype_afpd, "unpack_header: entry no:%u,\"%s\", size: %zu, namelen: %zu", count,
             (*(ea->ea_entries))[count].ea_name,
             (*(ea->ea_entries))[count].ea_size,
             (*(ea->ea_entries))[count].ea_namelen);
@@ -204,7 +204,7 @@ static int pack_header(struct ea * restrict ea)
 
     char *buf = ea->ea_data + EA_HEADER_SIZE;
 
-    LOG(log_debug, logtype_afpd, "pack_header('%s'): ea_count: %u, ea_size: %u",
+    LOG(log_debug, logtype_afpd, "pack_header('%s'): ea_count: %u, ea_size: %zu",
         ea->filename, ea->ea_count, ea->ea_size);
 
     if (ea->ea_count == 0)
@@ -256,7 +256,7 @@ static int pack_header(struct ea * restrict ea)
         strcpy(buf, (*(ea->ea_entries))[count].ea_name);
         buf += (*(ea->ea_entries))[count].ea_namelen + 1;
 
-        LOG(log_maxdebug, logtype_afpd, "pack_header: entry no:%u,\"%s\", size: %u, namelen: %u", count,
+        LOG(log_maxdebug, logtype_afpd, "pack_header: entry no:%u,\"%s\", size: %zu, namelen: %zu", count,
             (*(ea->ea_entries))[count].ea_name,
             (*(ea->ea_entries))[count].ea_size,
             (*(ea->ea_entries))[count].ea_namelen);
@@ -266,7 +266,7 @@ static int pack_header(struct ea * restrict ea)
 
     ea->ea_count = eacount;
 
-    LOG(log_debug, logtype_afpd, "pack_header('%s'): ea_count: %u, ea_size: %u",
+    LOG(log_debug, logtype_afpd, "pack_header('%s'): ea_count: %u, ea_size: %zu",
         ea->filename, ea->ea_count, ea->ea_size);
     
     return 0;
@@ -588,7 +588,7 @@ int ea_open(const struct vol * restrict vol,
 
     /* Enforce usage rules! */
     if ( ! (eaflags & (EA_RDONLY | EA_RDWR))) {
-        LOG(log_error, logtype_afpd, "ea_open: called without EA_RDONLY | EA_RDWR", uname);
+        LOG(log_error, logtype_afpd, "ea_open('%s'): called without EA_RDONLY | EA_RDWR", uname);
         return -1;
     }
 

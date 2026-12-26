@@ -240,7 +240,7 @@ int main( int ac, char **av )
 	    break;
 
 	default :
-	    LOG(log_error, logtype_default, bad );
+	    LOG(log_error, logtype_default, "%s", bad );
 
 	    resp = TL_EOF;
 	    *( buf + sizeof( int32_t ) ) = (unsigned char)strlen( bad );

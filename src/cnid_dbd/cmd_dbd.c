@@ -322,7 +322,8 @@ int main(int argc, char **argv)
 
 	/* Sanity checks to ensure we can touch this volume */
 	if (volinfo.v_vfs_ea != AFPVOL_EA_AD
-	    && volinfo.v_vfs_ea != AFPVOL_EA_SYS) {
+	    && volinfo.v_vfs_ea != AFPVOL_EA_SYS
+	    && volinfo.v_vfs_ea != AFPVOL_EA_NONE) {
 		dbd_log(LOGSTD, "Unknown Extended Attributes option: %u",
 			volinfo.v_vfs_ea);
 		exit(EXIT_FAILURE);

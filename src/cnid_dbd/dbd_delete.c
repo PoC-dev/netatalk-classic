@@ -59,19 +59,19 @@ int dbd_delete(DBD * dbd, struct cnid_dbd_rqst *rqst,
 		key.size = CNID_DID_LEN + rqst->namelen + 1;
 		if ((rc = dbif_del(dbd, DBIF_IDX_DIDNAME, &key, 0)) < 0) {
 			LOG(log_error, logtype_cnid,
-			    "dbd_delete: Unable to delete entry for DID: %lu, name: %s",
+			    "dbd_delete: Unable to delete entry for DID: %u, name: %s",
 			    ntohl(rqst->did), rqst->name);
 			rply->result = CNID_DBD_RES_ERR_DB;
 			return -1;
 		}
 		if (rc) {
 			LOG(log_debug, logtype_cnid,
-			    "cnid_delete: deleted DID: %lu, name: %s",
+			    "cnid_delete: deleted DID: %u, name: %s",
 			    ntohl(rqst->did), rqst->name);
 			rply->result = CNID_DBD_RES_OK;
 		} else {
 			LOG(log_debug, logtype_cnid,
-			    "cnid_delete: DID: %lu, name: %s not in database",
+			    "cnid_delete: DID: %u, name: %s not in database",
 			    ntohl(rqst->did), rqst->name);
 			rply->result = CNID_DBD_RES_NOTFOUND;
 		}
