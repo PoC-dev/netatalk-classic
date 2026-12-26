@@ -121,6 +121,22 @@
 
 - **Check integration with Samba**: Common `.AppleDouble` handling, file locking.
 
+- **Fast Find File with plocate instead of `searchdb`.** A search walks the
+  whole volume; a first, uncached one over `/home/shared` (162,000 objects)
+  takes an estimated 25 s, almost all of it disk access. The existing volume
+  option `searchdb` does not help classic Macs: only AFP 3 clients trigger it,
+  it only finds names *beginning* with the text, at most 100, and only files
+  afpd or `dbd` have already seen. Idea: replace it with an opt-in volume
+  option that asks plocate (0.01 s per query on leela).
+  - Run `plocate` as the logged-in user, so it only returns what that user may
+    see; check every hit with stat and the normal search criteria (deleted or
+    renamed files, mangled names), assign CNIDs as needed.
+  - plocate only knows files up to the last `updatedb` run (nightly). Return
+    its hits first, then continue with the normal walk without repeating
+    them. To test: does the Mac show the first hits right away?
+  - Without plocate, or on error: normal walk.
+  - Small gain for the normal walk: compare the name before calling stat.
+
 ## Optional things
 
 - A native systemd unit (only the SysV script is shipped now);
