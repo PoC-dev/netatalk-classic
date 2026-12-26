@@ -36,7 +36,6 @@ static int afp_version_index;
 
 uid_t uuid;
 
-
 gid_t *groups;
 #define GROUPS_SIZE sizeof(gid_t)
 
@@ -54,7 +53,6 @@ static struct uam_obj uam_changepw =
 };
 
 static struct uam_obj *afp_uam = NULL;
-
 
 /* Advertise AFP 1.1 to 2.1. "AFP2.2" stays in afp_versions[] and is accepted
  * at login, but Netatalk only ever offered it over TCP (DSI); over ASP the
@@ -293,11 +291,6 @@ static int login(AFPObj * obj, struct passwd *pwd, void (*logout)(void),
 	obj->uid = geteuid();
 	obj->logout = logout;
 
-#ifdef FORCE_UIDGID
-	obj->force_uid = 1;
-	save_uidgid(&obj->uidgid);
-#endif
-
 	/* pam_umask or similar might have changed our umask */
 	(void) umask(obj->options.umask);
 
@@ -366,8 +359,6 @@ static int create_session_key(AFPObj * obj)
 	}
 	return AFP_OK;
 }
-
-
 
 /* ---------------------- */
 static int get_version(AFPObj * obj, char *ibuf, size_t ibuflen,
@@ -605,7 +596,6 @@ int afp_logincont(AFPObj * obj, char *ibuf, size_t ibuflen, char *rbuf,
 				((err == AFPERR_PWDEXPR) ? 1 : 0)));
 }
 
-
 int afp_logout(AFPObj * obj, char *ibuf _U_, size_t ibuflen _U_,
 	       char *rbuf _U_, size_t *rbuflen)
 {
@@ -618,8 +608,6 @@ int afp_logout(AFPObj * obj, char *ibuf _U_, size_t ibuflen _U_,
 	*rbuflen = 0;
 	return AFP_OK;
 }
-
-
 
 /* change password  --
  * NOTE: an FPLogin must already have completed successfully for this
@@ -684,7 +672,6 @@ int afp_changepw(AFPObj * obj, char *ibuf, size_t ibuflen, char *rbuf,
 
 	return ret;
 }
-
 
 /* FPGetUserInfo */
 int afp_getuserinfo(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,

@@ -260,8 +260,7 @@ static int moveandrename(const struct vol *vol,
 	if (!isdir) {
 		if ((oldunixname =
 		     strdup(mtoupath
-			    (vol, oldname, sdir->d_did,
-			     utf8_encoding()))) == NULL)
+			    (vol, oldname, sdir->d_did))) == NULL)
 			return AFPERR_PARAM;	/* can't convert */
 		id = cnid_get(vol->v_cdb, sdir->d_did, oldunixname,
 			      strlen(oldunixname));
@@ -324,7 +323,7 @@ static int moveandrename(const struct vol *vol,
 
 	if (NULL ==
 	    (upath =
-	     mtoupath(vol, newname, curdir->d_did, utf8_encoding()))) {
+	     mtoupath(vol, newname, curdir->d_did))) {
 		rc = AFPERR_PARAM;
 		goto exit;
 	}
@@ -472,7 +471,7 @@ int afp_rename(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	}
 
 	/* another place where we know about the path type */
-	if ((plen = copy_path_name(vol, newname, ibuf)) < 0) {
+	if ((plen = copy_path_name(newname, ibuf)) < 0) {
 		return (AFPERR_PARAM);
 	}
 
@@ -597,7 +596,7 @@ char *ctoupath(const struct vol *vol, struct dir *dir, char *name)
 	if (vol == NULL || dir == NULL || name == NULL)
 		return NULL;
 	return absupath(vol, dir,
-			mtoupath(vol, name, dir->d_did, utf8_encoding()));
+			mtoupath(vol, name, dir->d_did));
 }
 
 /* ------------------------- */
@@ -678,7 +677,7 @@ int afp_moveandrename(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	}
 
 	/* one more place where we know about path type */
-	if ((plen = copy_path_name(vol, newname, ibuf)) < 0) {
+	if ((plen = copy_path_name(newname, ibuf)) < 0) {
 		rc = AFPERR_PARAM;
 		goto exit;
 	}
@@ -695,7 +694,7 @@ int afp_moveandrename(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 
 	if (rc == AFP_OK) {
 		char *upath =
-		    mtoupath(vol, newname, pdid, utf8_encoding());
+		    mtoupath(vol, newname, pdid);
 
 		if (NULL == upath) {
 			rc = AFPERR_PARAM;
@@ -703,8 +702,7 @@ int afp_moveandrename(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 		}
 		curdir->d_offcnt++;
 		sdir->d_offcnt--;
-		/* if unix priv don't try to match perm with dest folder */
-		if (!isdir && !vol_unix_priv(vol)) {
+		if (!isdir) {
 			int admode = ad_mode("", 0777) | vol->v_fperm;
 
 			setfilmode(vol, upath, admode,

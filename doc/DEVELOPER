@@ -65,20 +65,7 @@ Libtool encapsulates the platform specific dependencies for the
 creation of libraries. It determines if the local platform can support
 shared libraries or if it only supports static libraries.
 
-Netatalk currently requires libtool 1.4 or higher (1.4b for OpenBSD).
-If you are using Tru64 you must apply the following patch to the file
-acinclude.m4 (normally found in /usr/share/libtool/libltdl).
-
---- acinclude.m4.old	Tue Nov 20 15:30:23 2001
-+++ acinclude.m4	Tue Nov 20 15:31:54 2001
-@@ -2226,6 +2226,7 @@
- 
- osf3* | osf4* | osf5*)
-   version_type=osf
-+  need_lib_prefix=no
-   need_version=no
-   soname_spec='${libname}${release}.so'
-   library_names_spec='${libname}${release}.so$versuffix ${libname}${release}.so $libname.so'
+Netatalk currently requires libtool 1.4 or higher.
 
 Documentation: http://www.gnu.org/software/libtool/
 Program: (see the GNU mirrors) /gnu/libtool/libtool-1.4.tar.gz
@@ -106,21 +93,15 @@ Program: (see the GNU mirrors) /gnu/automake/automake-1.5.tar.gz
 
 Optional
 ========
-5. OpenSSL and/or Libgcrypt
+5. OpenSSL
 The OpenSSL Project is a collaborative effort to develop a robust,
 commercial-grade, full-featured, and Open Source toolkit implementing
 the Secure Sockets Layer (SSL v2/v3) and Transport Layer Security (TLS
 v1) protocols as well as a full-strength general purpose cryptography
 library.
-This is required to enable DHX login support.
+This is required to enable the Random Number UAM.
 
 Get everything at http://www.openssl.org/ 
-
-The Libgcrypt is a general purpose cryptographic library based on
-the code from GnuPG.
-This is required to enable DHX2 login support.
-
-Get everything at http://directory.fsf.org/project/libgcrypt/
 
 6. PAM (Pluggable Authentication Modules) 
 PAM provides a flexible mechanism for authenticating

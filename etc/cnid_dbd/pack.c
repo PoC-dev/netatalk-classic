@@ -25,7 +25,7 @@ extern struct volinfo volinfo;
 /* --------------- */
 /*
  *  This implementation is portable, but could probably be faster by using htonl
- *  where appropriate. Also, this again doubles code from the cdb backend.
+ *  where appropriate.
  */
 static void pack_devino(unsigned char *buf, dev_t dev, ino_t ino)
 {

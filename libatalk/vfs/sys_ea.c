@@ -55,11 +55,8 @@
 #define ENOATTR ENODATA
 #endif
 
-/******** Solaris EA helper function prototypes ********/
-
 /**************************************************************************
- Wrappers for extented attribute calls. Based on the Linux package with
- support for IRIX and (Net|Free)BSD also. Expand as other systems have them.
+ Wrappers for the extended attribute calls.
 ****************************************************************************/
 static char attr_name[256 +5] = "user.";
 
@@ -121,8 +118,3 @@ int sys_setxattr (const char *path, const char *uname, const void *value, size_t
 	const char *name = prefix(uname);
 	return setxattr(path, name, value, size, flags);
 }
-
-/**************************************************************************
- helper functions for Solaris' EA support
-****************************************************************************/
-

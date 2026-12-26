@@ -2,9 +2,6 @@
 
 # De-perl-ified and de-IPed by Chris Kobayashi
 
-# Written for linux; may have to be modified for your brand of Unix.
-# Support for FreeBSD added by Joe Clarke <marcus@marcuscom.com>.
-# Support Solaris added by Frank Lahm <franklahm@googlemail.com>.
 # Support has also been added for 16 character usernames.
 
 OS=`uname -s`

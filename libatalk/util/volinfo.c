@@ -55,7 +55,6 @@ static const vol_opt_name_t vol_opt_names[] = {
 	{ AFPVOL_EILSEQ, "ILLEGALSEQ" },	/* encode illegal sequence */
 	{ AFPVOL_CACHE, "CACHEID" },	/* Use adouble v2 CNID caching, default don't use it */
 	{ AFPVOL_INV_DOTS, "INVISIBLEDOTS" },
-	{ AFPVOL_ACLS, "ACLS" },	/* Vol supports ACLs */
 	{ 0, NULL }
 };
 

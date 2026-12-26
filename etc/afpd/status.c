@@ -328,7 +328,7 @@ void status_init(AFPConfig * aspconfig, const struct afp_options *options)
 	 * set the offsets for later calls.
 	 *
 	 * using structs is a bad idea, but that's what the original code
-	 * does. solaris, in fact, will segfault with them. so, now
+	 * does. some systems segfault with them. so, now
 	 * we just use the powers of #defines and memcpy.
 	 *
 	 * reply block layout (offsets are 16-bit quantities):

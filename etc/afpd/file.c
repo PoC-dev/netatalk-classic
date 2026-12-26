@@ -124,61 +124,17 @@ void *get_finderinfo(const struct vol *vol, const char *upath,
 
 /* ---------------------
 */
-char *set_name(const struct vol *vol, char *data, cnid_t pid, char *name,
-	       cnid_t id, u_int32_t utf8)
+char *set_name(char *data, const char *name)
 {
-	u_int32_t aint;
-	char *tp = NULL;
-	char *src = name;
-	aint = strlen(name);
+	size_t len = strlen(name);
 
-	if (!utf8) {
-		/* want mac name */
-		if (utf8_encoding()) {
-			/* but name is an utf8 mac name */
-			char *u, *m;
-
-			/* global static variable... */
-			tp = strdup(name);
-			if (!(u = mtoupath(vol, name, pid, 1))
-			    || !(m = utompath(vol, u, id, 0))) {
-				aint = 0;
-			} else {
-				aint = strlen(m);
-				src = m;
-			}
-
-		}
-		if (aint > MACFILELEN)
-			aint = MACFILELEN;
-		*data++ = aint;
-	} else {
-		u_int16_t temp;
-
-		if (aint > UTF8FILELEN_EARLY)	/* FIXME safeguard, anyway if no ascii char it's game over */
-			aint = UTF8FILELEN_EARLY;
-
-		utf8 = vol->v_kTextEncoding;
-		memcpy(data, &utf8, sizeof(utf8));
-		data += sizeof(utf8);
-
-		temp = htons(aint);
-		memcpy(data, &temp, sizeof(temp));
-		data += sizeof(temp);
-	}
-
-	memcpy(data, src, aint);
-	data += aint;
-	if (tp) {
-		strcpy(name, tp);
-		free(tp);
-	}
-	return data;
+	if (len > MACFILELEN)
+		len = MACFILELEN;
+	*data++ = len;
+	memcpy(data, name, len);
+	return data + len;
 }
 
-/*
- * FIXME: PDINFO is UTF8 and doesn't need adp
-*/
 #define PARAM_NEED_ADP(b) ((b) & ((1 << FILPBIT_ATTR)  |\
 				  (1 << FILPBIT_CDATE) |\
 				  (1 << FILPBIT_MDATE) |\
@@ -195,8 +151,7 @@ char *set_name(const struct vol *vol, char *data, cnid_t pid, char *name,
  *
  * 1. Get the objects CNID as stored in its adouble file
  * 2. Get the objects CNID from the database
- * 3. If there's a problem with a "dbd" database, report it (there is no
- *    in-memory "tdb" fallback in netatalk-classic)
+ * 3. If there's a problem with a "dbd" database, report it
  * 4. In case 1 and 2 differ, store 2 in the adouble file
  *
  * @param vol    (rw) volume
@@ -236,14 +191,8 @@ uint32_t get_id(struct vol *vol,
 				goto exit;
 			default:
 				/*
-				 * Upstream closed the "dbd" backend here and
-				 * reopened the volume with the in-memory "tdb"
-				 * backend. netatalk-classic does not build
-				 * "tdb", so that cnid_open() always failed and
-				 * left vol->v_cdb NULL, and the next CNID call
-				 * (e.g. cnid_resolve() in dirlookup()) crashed
-				 * the session. Keep the "dbd" handle instead:
-				 * it reconnects to cnid_dbd on its next use.
+				 * Keep the "dbd" handle: it reconnects to
+				 * cnid_dbd on its next use.
 				 */
 				if (first) {
 					LOG(log_error, logtype_afpd,
@@ -285,13 +234,11 @@ int getmetadata(struct vol *vol,
 		char *buf, size_t *buflen, struct adouble *adp)
 {
 	char *data, *l_nameoff = NULL, *upath;
-	char *utf_nameoff = NULL;
 	int bit = 0;
 	u_int32_t aint;
 	cnid_t id = 0;
 	u_int16_t ashort;
 	u_char achar, fdType[4];
-	u_int32_t utf8 = 0;
 	struct stat *st;
 	struct maccess ma;
 
@@ -304,8 +251,7 @@ int getmetadata(struct vol *vol,
 	if (((bitmap &
 	      ((1 << FILPBIT_FINFO) | (1 << FILPBIT_LNAME) |
 	       (1 << FILPBIT_PDINFO))) && !path->m_name)
-	    || (bitmap & ((1 << FILPBIT_LNAME)) && utf8_encoding())	/* FIXME should be m_name utf8 filename */
-	    ||(bitmap & (1 << FILPBIT_FNUM))) {
+	    || (bitmap & (1 << FILPBIT_FNUM))) {
 		if (!path->id) {
 			bstring fullpath;
 			struct dir *cachedfile;
@@ -326,8 +272,7 @@ int getmetadata(struct vol *vol,
 				/* Get macname from unixname first */
 				if (path->m_name == NULL) {
 					if ((path->m_name =
-					     utompath(vol, upath, id,
-						      utf8_encoding())) ==
+					     utompath(vol, upath, id)) ==
 					    NULL) {
 						LOG(log_error,
 						    logtype_afpd,
@@ -372,7 +317,7 @@ int getmetadata(struct vol *vol,
 
 		if (!path->m_name) {
 			path->m_name =
-			    utompath(vol, upath, id, utf8_encoding());
+			    utompath(vol, upath, id);
 		}
 	}
 	while (bitmap != 0) {
@@ -557,7 +502,6 @@ int getmetadata(struct vol *vol,
 			data += sizeof(aint);
 			break;
 		case FILPBIT_UNIXPR:
-			/* accessmode may change st_mode with ACLs */
 			accessmode(vol, upath, &ma, dir, st);
 
 			aint = htonl(st->st_uid);
@@ -600,15 +544,7 @@ int getmetadata(struct vol *vol,
 	if (l_nameoff) {
 		ashort = htons(data - buf);
 		memcpy(l_nameoff, &ashort, sizeof(ashort));
-		data =
-		    set_name(vol, data, dir->d_did, path->m_name, id, 0);
-	}
-	if (utf_nameoff) {
-		ashort = htons(data - buf);
-		memcpy(utf_nameoff, &ashort, sizeof(ashort));
-		data =
-		    set_name(vol, data, dir->d_did, path->m_name, id,
-			     utf8);
+		data = set_name(data, path->m_name);
 	}
 	*buflen = data - buf;
 	return (AFP_OK);
@@ -787,7 +723,6 @@ int afp_createfile(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
       createfile_done:
 	curdir->d_offcnt++;
 
-
 	setvoltime(obj, vol);
 
 	return (retvalue);
@@ -864,9 +799,6 @@ int setfilparams(struct vol *vol,
 	u_char *fdType = NULL;	/* "uninitialized, OK 310105" -- yeah, no */
 	u_int16_t ashort = 0;
 	u_int16_t bshort, oshort;
-	u_int32_t aint;
-	u_int32_t upriv;
-	u_int16_t upriv_bit = 0;
 
 	struct utimbuf ut;
 
@@ -874,8 +806,6 @@ int setfilparams(struct vol *vol,
 	int change_parent_mdate = 0;
 	int newdate = 0;
 	struct timeval tv;
-	uid_t f_uid;
-	gid_t f_gid;
 	u_int16_t bitmap = f_bitmap;
 	u_int32_t cdate = 0;
 	u_int32_t bdate = 0;
@@ -890,7 +820,7 @@ int setfilparams(struct vol *vol,
 	adp = of_ad(vol, path, &ad);
 	upath = path->u_name;
 
-	if (!vol_unix_priv(vol) && check_access(upath, OPENACC_WR) < 0) {
+	if (check_access(upath, OPENACC_WR) < 0) {
 		return AFPERR_ACCESS;
 	}
 
@@ -952,34 +882,6 @@ int setfilparams(struct vol *vol,
 			}
 			memcpy(finder_buf, buf, 32);
 			buf += 32;
-			break;
-		case FILPBIT_UNIXPR:
-			if (!vol_unix_priv(vol)) {
-				/* this volume doesn't use unix priv */
-				err = AFPERR_BITMAP;
-				bitmap = 0;
-				break;
-			}
-			change_mdate = 1;
-			change_parent_mdate = 1;
-
-			memcpy(&aint, buf, sizeof(aint));
-			f_uid = ntohl(aint);
-			buf += sizeof(aint);
-			memcpy(&aint, buf, sizeof(aint));
-			f_gid = ntohl(aint);
-			buf += sizeof(aint);
-			setfilowner(vol, f_uid, f_gid, path);
-
-			memcpy(&upriv, buf, sizeof(upriv));
-			buf += sizeof(upriv);
-			upriv = ntohl(upriv);
-			if ((upriv & S_IWUSR)) {
-				setfilunixmode(vol, path, upriv);
-			} else {
-				/* do it later */
-				upriv_bit = 1;
-			}
 			break;
 		case FILPBIT_PDINFO:
 			achar = *buf;
@@ -1081,11 +983,6 @@ int setfilparams(struct vol *vol,
 			}
 			memcpy(ad_entry(adp, ADEID_FINDERI), finder_buf,
 			       32);
-			break;
-		case FILPBIT_UNIXPR:
-			if (upriv_bit) {
-				setfilunixmode(vol, path, upriv);
-			}
 			break;
 		case FILPBIT_PDINFO:
 			memcpy(ad_entry(adp, ADEID_FINDERI), fdType, 4);
@@ -1216,50 +1113,23 @@ int renamefile(const struct vol *vol, int sdir_fd, char *src, char *dst,
 }
 
 /* ---------------- */
-int copy_path_name(const struct vol *vol, char *newname, char *ibuf)
+int copy_path_name(char *newname, char *ibuf)
 {
-	char type = *ibuf;
-	size_t plen = 0;
-	u_int16_t len16;
-	u_int32_t hint;
+	size_t plen;
 
-	if (type != 2 && !(afp_version >= 30 && type == 3)) {
+	if (*ibuf++ != 2) {	/* long names only */
 		return -1;
 	}
-	ibuf++;
-	switch (type) {
-	case 2:
-		if ((plen = (unsigned char) *ibuf++) != 0) {
-			strncpy(newname, ibuf, plen);
-			newname[plen] = '\0';
+	if ((plen = (unsigned char) *ibuf++) != 0) {
+		strncpy(newname, ibuf, plen);
+		newname[plen] = '\0';
 
-			if (strlen(newname) != plen) {
-				/* there's \0 in newname, e.g. it's a pathname not
-				 * only a filename. 
-				 */
-				return -1;
-			}
+		if (strlen(newname) != plen) {
+			/* there's \0 in newname, e.g. it's a pathname not
+			 * only a filename. 
+			 */
+			return -1;
 		}
-		break;
-	case 3:
-		memcpy(&hint, ibuf, sizeof(hint));
-		ibuf += sizeof(hint);
-
-		memcpy(&len16, ibuf, sizeof(len16));
-		ibuf += sizeof(len16);
-		plen = ntohs(len16);
-
-		if (plen) {
-			if (plen > AFPOBJ_TMPSIZ) {
-				return -1;
-			}
-			strncpy(newname, ibuf, plen);
-			newname[plen] = '\0';
-			if (strlen(newname) != plen) {
-				return -1;
-			}
-		}
-		break;
 	}
 	return plen;
 }
@@ -1338,9 +1208,6 @@ int afp_copyfile(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 		goto copy_exit;
 	}
 
-#ifdef FORCE_UIDGID
-	/* FIXME svid != dvid && dvid's user can't read svid */
-#endif
 	if (NULL == (d_vol = getvolbyvid(dvid))) {
 		retvalue = AFPERR_PARAM;
 		goto copy_exit;
@@ -1367,7 +1234,7 @@ int afp_copyfile(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	}
 
 	/* one of the handful of places that knows about the path type */
-	if (copy_path_name(d_vol, newname, ibuf) < 0) {
+	if (copy_path_name(newname, ibuf) < 0) {
 		retvalue = AFPERR_PARAM;
 		goto copy_exit;
 	}
@@ -1376,7 +1243,7 @@ int afp_copyfile(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 	 */
 	if (NULL ==
 	    (upath =
-	     mtoupath(d_vol, newname, curdir->d_did, utf8_encoding()))) {
+	     mtoupath(d_vol, newname, curdir->d_did))) {
 		retvalue = AFPERR_PARAM;
 		goto copy_exit;
 	}
@@ -1386,7 +1253,6 @@ int afp_copyfile(AFPObj * obj, char *ibuf, size_t ibuflen _U_,
 		goto copy_exit;
 	}
 	curdir->d_offcnt++;
-
 
 	setvoltime(obj, d_vol);
 
@@ -1585,7 +1451,6 @@ int copyfile(const struct vol *s_vol,
 	}
 	return AFPERR_PARAM;
 }
-
 
 /* -----------------------------------
    vol: not NULL delete cnid entry. then we are in curdir and file is a only filename
@@ -1957,14 +1822,13 @@ int afp_resolveid(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 
 	/* directories are bad */
 	if (S_ISDIR(path.st.st_mode)) {
-		/* OS9 and OSX don't return the same error code  */
-		return (afp_version >= 30) ? AFPERR_NOID : AFPERR_BADTYPE;
+		return AFPERR_BADTYPE;
 	}
 
 	memcpy(&bitmap, ibuf, sizeof(bitmap));
 	bitmap = ntohs(bitmap);
 	if (NULL ==
-	    (path.m_name = utompath(vol, upath, cnid, utf8_encoding()))) {
+	    (path.m_name = utompath(vol, upath, cnid))) {
 		return AFPERR_NOID;
 	}
 	path.id = cnid;

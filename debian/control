@@ -9,7 +9,6 @@ Build-Depends: debhelper-compat (= 13),
  libdb-dev,
  libpam0g-dev,
  libcrack2-dev,
- libldap-dev,
  libltdl-dev
 Standards-Version: 4.7.0
 Homepage: https://github.com/PoC-dev/netatalk-classic

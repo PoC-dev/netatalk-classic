@@ -92,7 +92,7 @@ char *demangle(const struct vol *vol, char *mfilename, cnid_t did)
 			return mfilename;
 		}
 		/* convert back to mac name and check it's the same */
-		t = utompath(vol, u_name, file_id, utf8_encoding());
+		t = utompath(vol, u_name, file_id);
 		if (!strcmp(t, mfilename)) {
 			return u_name;
 		}
@@ -102,18 +102,6 @@ char *demangle(const struct vol *vol, char *mfilename, cnid_t did)
 }
 
 /* -------------------------------------------------------
-   FIXME !!!
-
-   Early Mac OS X (10.0-10.4.?) had the limitation up to 255 Byte.
-   Current implementation is:
-      volcharset -> UTF16-MAC -> truncated 255 UTF8-MAC
-
-   Recent Mac OS X (10.4.?-) don't have this limitation.
-   Desirable implementation is:
-      volcharset -> truncated 510 UTF16-MAC -> UTF8-MAC
-
-   ------------------------
-   with utf8 filename not always round trip
    filename   mac filename too long or first chars if unmatchable chars.
    uname      unix filename 
    id         file/folder ID or 0
@@ -129,7 +117,7 @@ char *mangle(const struct vol *vol, char *filename, size_t filenamelen,
 	size_t maxlen;
 	int k;
 
-	maxlen = (flags & 2) ? UTF8FILELEN_EARLY : MACFILELEN;	/* was vol->max_filename */
+	maxlen = MACFILELEN;
 	/* Do we really need to mangle this filename? */
 	if (!(flags & 1) && filenamelen <= maxlen) {
 		return filename;
@@ -142,15 +130,13 @@ char *mangle(const struct vol *vol, char *filename, size_t filenamelen,
 	/* First, attempt to locate a file extension. */
 	ext_len =
 	    mangle_extension(vol, uname, ext,
-			     (flags & 2) ? CH_UTF8_MAC : vol->
-			     v_maccharset);
+			     vol->v_maccharset);
 	m = mfilename;
 	k = sprintf(mangle_suffix, "%c%X", MANGLE_CHAR, ntohl(id));
 
 	if (filenamelen + k + ext_len > maxlen) {
 		u_int16_t opt = CONV_FORCE | CONV_UNESCAPEHEX;
 		size_t n = convert_charset(vol->v_volcharset,
-					   (flags & 2) ? CH_UTF8_MAC :
 					   vol->v_maccharset,
 					   vol->v_maccharset, uname,
 					   strlen(uname),

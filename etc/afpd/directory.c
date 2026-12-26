@@ -304,13 +304,12 @@ static int set_dir_errors(struct path *path, const char *where, int err)
  * @note If the passed ret->m_name is mangled, we'll demangle it
  */
 static int cname_mtouname(const struct vol *vol, struct dir *dir,
-			  struct path *ret, int toUTF8)
+			  struct path *ret)
 {
 	/* If we haven't got it by now, get it */
 	if (ret->u_name == NULL) {
 		if ((ret->u_name =
-		     mtoupath(vol, ret->m_name, dir->d_did,
-			      utf8_encoding())) == NULL) {
+		     mtoupath(vol, ret->m_name, dir->d_did)) == NULL) {
 			afp_errno = AFPERR_PARAM;
 			return -1;
 		}
@@ -428,7 +427,6 @@ struct dir *dirlookup(const struct vol *vol, cnid_t did)
 	char *upath = NULL, *mpath;
 	cnid_t cnid, pdid;
 	int buflen = 12 + MAXPATHLEN + 1;
-	int utf8;
 	int err = 0;
 
 	LOG(log_debug, logtype_afpd, "dirlookup(did: %u): START",
@@ -482,8 +480,6 @@ struct dir *dirlookup(const struct vol *vol, cnid_t did)
 		ret = ret;
 		goto exit;
 	}
-
-	utf8 = utf8_encoding();
 
 	/* Get it from the database */
 	cnid = did;
@@ -551,7 +547,7 @@ struct dir *dirlookup(const struct vol *vol, cnid_t did)
 	}
 
 	/* Get macname from unix name */
-	if ((mpath = utompath(vol, upath, did, utf8)) == NULL) {
+	if ((mpath = utompath(vol, upath, did)) == NULL) {
 		afp_errno = AFPERR_NOOBJ;
 		err = 1;
 		goto exit;
@@ -720,7 +716,7 @@ struct dir *dir_new(const char *m_name,
 	}
 
 	if (convert_string_allocate
-	    ((utf8_encoding())? CH_UTF8_MAC : vol->v_maccharset, CH_UCS2,
+	    (vol->v_maccharset, CH_UCS2,
 	     m_name, -1, (char **) &dir->d_m_name_ucs2) == (size_t) -1) {
 		LOG(log_error, logtype_afpd,
 		    "dir_new(did: %u) {%s, %s}: couldn't set UCS2 name",
@@ -831,8 +827,7 @@ struct dir *dir_add(struct vol *vol, const struct dir *dir,
 	/* Get macname from unixname */
 	if (path->m_name == NULL) {
 		if ((path->m_name =
-		     utompath(vol, path->u_name, id,
-			      utf8_encoding())) == NULL) {
+		     utompath(vol, path->u_name, id)) == NULL) {
 			LOG(log_error, logtype_afpd,
 			    "dir_add(\"%s\"): can't assign macname",
 			    path->u_name);
@@ -976,7 +971,6 @@ struct path *cname(struct vol *vol, struct dir *dir, char **cpath)
 	char *data, *p;
 	int len;
 	int size = 0;
-	int toUTF8 = 0;
 
 	LOG(log_maxdebug, logtype_afpd, "came('%s'): {start}",
 	    cfrombstr(dir->d_fullpath));
@@ -1040,7 +1034,7 @@ struct path *cname(struct vol *vol, struct dir *dir, char **cpath)
 		*p = 0;		/* Terminate string */
 		ret.u_name = NULL;
 
-		if (cname_mtouname(vol, dir, &ret, toUTF8) != 0) {	/* 7 */
+		if (cname_mtouname(vol, dir, &ret) != 0) {	/* 7 */
 			LOG(log_error, logtype_afpd,
 			    "cname('%s'): error from cname_mtouname",
 			    path);
@@ -1174,7 +1168,7 @@ struct path *cname(struct vol *vol, struct dir *dir, char **cpath)
 
 	if (ret.m_name[0] == 0) {
 		/* Last part was a dir */
-		ret.u_name = mtoupath(vol, ret.m_name, 0, 1);	/* Force "." into a useable static buffer */
+		ret.u_name = mtoupath(vol, ret.m_name, 0);	/* Force "." into a useable static buffer */
 		ret.d_dir = dir;
 	}
 
@@ -1328,12 +1322,11 @@ int getdirparams(const struct vol *vol,
 {
 	struct maccess ma;
 	struct adouble ad;
-	char *data, *l_nameoff = NULL, *utf_nameoff = NULL;
+	char *data, *l_nameoff = NULL;
 	int bit = 0, isad = 0;
 	u_int32_t aint;
 	u_int16_t ashort;
 	int ret;
-	u_int32_t utf8 = 0;
 	cnid_t pdid;
 	struct stat *st = &s_path->st;
 	char *upath = s_path->u_name;
@@ -1352,9 +1345,7 @@ int getdirparams(const struct vol *vol,
 					if ((s_path->m_name = utompath(vol,
 								       upath,
 								       dir->
-								       d_did,
-								       utf8_encoding
-								       ()))
+								       d_did))
 					    == NULL) {
 						LOG(log_error,
 						    logtype_afpd,
@@ -1525,7 +1516,6 @@ int getdirparams(const struct vol *vol,
 			break;
 
 		case DIRPBIT_UNIXPR:
-			/* accessmode may change st_mode with ACLs */
 			accessmode(vol, upath, &ma, dir, st);
 
 			aint = htonl(st->st_uid);
@@ -1558,16 +1548,7 @@ int getdirparams(const struct vol *vol,
 	if (l_nameoff) {
 		ashort = htons(data - buf);
 		memcpy(l_nameoff, &ashort, sizeof(ashort));
-		data =
-		    set_name(vol, data, pdid, cfrombstr(dir->d_m_name),
-			     dir->d_did, 0);
-	}
-	if (utf_nameoff) {
-		ashort = htons(data - buf);
-		memcpy(utf_nameoff, &ashort, sizeof(ashort));
-		data =
-		    set_name(vol, data, pdid, cfrombstr(dir->d_m_name),
-			     dir->d_did, utf8);
+		data = set_name(data, cfrombstr(dir->d_m_name));
 	}
 	if (isad) {
 		ad_close_metadata(&ad);
@@ -1677,9 +1658,7 @@ int setdirparams(struct vol *vol, struct path *path, u_int16_t d_bitmap,
 	int newdate = 0;
 	u_int16_t bitmap = d_bitmap;
 	u_char finder_buf[32];
-	u_int32_t upriv = 0;
 	mode_t mpriv = 0;
-	u_int16_t upriv_bit = 0;
 
 	bit = 0;
 	upath = path->u_name;
@@ -1747,35 +1726,6 @@ int setdirparams(struct vol *vol, struct path *path, u_int16_t d_bitmap,
 		case DIRPBIT_PDINFO:
 			buf += 6;
 			break;
-		case DIRPBIT_UNIXPR:
-			if (vol_unix_priv(vol)) {
-				memcpy(&owner, buf, sizeof(owner));	/* FIXME need to change owner too? */
-				buf += sizeof(owner);
-				memcpy(&group, buf, sizeof(group));
-				buf += sizeof(group);
-
-				change_mdate = 1;
-				change_parent_mdate = 1;
-				memcpy(&upriv, buf, sizeof(upriv));
-				buf += sizeof(upriv);
-				upriv = ntohl(upriv) | vol->v_dperm;
-				if (dir_rx_set(upriv)) {
-					/* maybe we are trying to set perms back */
-					if (setdirunixmode
-					    (vol, upath, upriv) < 0) {
-						bitmap = 0;
-						err =
-						    set_dir_errors(path,
-								   "setdirunixmode",
-								   errno);
-					}
-				} else {
-					/* do it later */
-					upriv_bit = 1;
-				}
-				break;
-			}
-			/* fall through */
 		default:
 			err = AFPERR_BITMAP;
 			bitmap = 0;
@@ -1932,41 +1882,6 @@ int setdirparams(struct vol *vol, struct path *path, u_int16_t d_bitmap,
 			}
 			break;
 		case DIRPBIT_PDINFO:
-			/* We don't support AFP3 */
-			break;
-		case DIRPBIT_UNIXPR:
-			if (vol_unix_priv(vol)) {
-				if (dir->d_did == DIRDID_ROOT) {
-					if (!dir_rx_set(upriv)) {
-						/* we can't remove read and search for owner on volume root */
-						err = AFPERR_ACCESS;
-						goto setdirparam_done;
-					}
-					setdeskowner(-1, ntohl(group));
-					setdeskmode(upriv);
-				}
-				if (setdirowner
-				    (vol, upath, -1, ntohl(group)) < 0) {
-					err =
-					    set_dir_errors(path,
-							   "setdirowner",
-							   errno);
-					goto setdirparam_done;
-				}
-
-				if (upriv_bit
-				    && setdirunixmode(vol, upath,
-						      upriv) < 0) {
-					err =
-					    set_dir_errors(path,
-							   "setdirunixmode",
-							   errno);
-					goto setdirparam_done;
-				}
-			} else {
-				err = AFPERR_BITMAP;
-				goto setdirparam_done;
-			}
 			break;
 		default:
 			err = AFPERR_BITMAP;
@@ -2348,7 +2263,6 @@ int afp_mapid(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	char *name;
 	u_int32_t id;
 	int len, sfunc;
-	int utf8 = 0;
 
 	ibuf++;
 	sfunc = (unsigned char) *ibuf++;
@@ -2371,10 +2285,7 @@ int afp_mapid(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 			len =
 			    convert_string_allocate(obj->options.
 						    unixcharset,
-						    ((!utf8) ? obj->
-						     options.
-						     maccharset :
-						     CH_UTF8_MAC),
+						    obj->options.maccharset,
 						    pw->pw_name, -1,
 						    &name);
 		} else {
@@ -2393,9 +2304,7 @@ int afp_mapid(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 			len =
 			    convert_string_allocate(obj->options.
 						    unixcharset,
-						    (!utf8) ? obj->options.
-						    maccharset :
-						    CH_UTF8_MAC,
+						    obj->options.maccharset,
 						    gr->gr_name, -1,
 						    &name);
 		} else {
@@ -2411,15 +2320,8 @@ int afp_mapid(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	if (name)
 		len = strlen(name);
 
-	if (utf8) {
-		u_int16_t tp = htons(len);
-		memcpy(rbuf, &tp, sizeof(tp));
-		rbuf += sizeof(tp);
-		*rbuflen += 2;
-	} else {
-		*rbuf++ = len;
-		*rbuflen += 1;
-	}
+	*rbuf++ = len;
+	*rbuflen += 1;
 	if (len > 0) {
 		memcpy(rbuf, name, len);
 	}

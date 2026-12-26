@@ -472,7 +472,7 @@ char *dtfile(const struct vol *vol, u_char creator[], char *ext)
  * did filename parent directory ID.
 */
 
-char *mtoupath(const struct vol *vol, char *mpath, cnid_t did, int utf8)
+char *mtoupath(const struct vol *vol, char *mpath, cnid_t did)
 {
 	static char upath[MAXPATHLEN + 2];	/* for convert_charset dest_len parameter +2 */
 	char *m, *u;
@@ -501,12 +501,12 @@ char *mtoupath(const struct vol *vol, char *mpath, cnid_t did, int utf8)
 
 	if ((size_t) -1 ==
 	    (outlen =
-	     convert_charset((utf8) ? CH_UTF8_MAC : vol->v_maccharset,
+	     convert_charset(vol->v_maccharset,
 			     vol->v_volcharset, vol->v_maccharset, m,
 			     inplen, u, outlen, &flags))) {
 		LOG(log_error, logtype_afpd,
 		    "conversion from %s to %s for %s failed.",
-		    (utf8) ? "UTF8-MAC" : vol->v_maccodepage,
+		    vol->v_maccodepage,
 		    vol->v_volcodepage, mpath);
 		return NULL;
 	}
@@ -521,7 +521,7 @@ char *mtoupath(const struct vol *vol, char *mpath, cnid_t did, int utf8)
 /* --------------- 
  * id filename ID
 */
-char *utompath(const struct vol *vol, char *upath, cnid_t id, int utf8)
+char *utompath(const struct vol *vol, char *upath, cnid_t id)
 {
 	static char mpath[MAXPATHLEN + 2];	/* for convert_charset dest_len parameter +2 */
 	char *m, *u;
@@ -539,7 +539,7 @@ char *utompath(const struct vol *vol, char *upath, cnid_t id, int utf8)
 	if ((size_t) -1 ==
 	    (outlen =
 	     convert_charset(vol->v_volcharset,
-			     (utf8) ? CH_UTF8_MAC : vol->v_maccharset,
+			     vol->v_maccharset,
 			     vol->v_maccharset, u, outlen, mpath,
 			     MAXPATHLEN, &flags))) {
 		LOG(log_error, logtype_afpd,
@@ -549,9 +549,6 @@ char *utompath(const struct vol *vol, char *upath, cnid_t id, int utf8)
 	}
 
 	flags = !!(flags & CONV_REQMANGLE);
-
-	if (utf8)
-		flags |= 2;
 
 	m = mangle(vol, mpath, outlen, upath, id, flags);
 
@@ -563,7 +560,7 @@ char *utompath(const struct vol *vol, char *upath, cnid_t id, int utf8)
 
       utompath_error:
 	u = "???";
-	m = mangle(vol, u, strlen(u), upath, id, (utf8) ? 3 : 1);
+	m = mangle(vol, u, strlen(u), upath, id, 1);
 	return (m);
 }
 

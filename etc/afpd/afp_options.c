@@ -155,11 +155,9 @@ void afp_options_init(struct afp_options *options)
 	options->unixcodepage = "LOCALE";
 	options->maccharset = CH_MAC;
 	options->maccodepage = "MAC_ROMAN";
-	options->volnamelen = 80;	/* spec: 255, 10.1: 73, 10.4/10.5: 80 */
 	options->ntdomain = NULL;
 	options->ntseparator = NULL;
 	options->dircachesize = DEFAULT_MAX_DIRCACHE_SIZE;
-	options->flags |= OPTION_ACL2MACCESS;
 	options->adminauthuser = NULL;
 }
 
@@ -194,8 +192,6 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 		options->flags &= ~OPTION_CUSTOMICON;
 	if (strstr(buf, " -icon"))
 		options->flags |= OPTION_CUSTOMICON;
-	if (strstr(buf, " -noacl2maccess"))
-		options->flags &= ~OPTION_ACL2MACCESS;
 
 	/* passwd bits */
 	if (strstr(buf, " -nosavepassword"))
@@ -257,16 +253,6 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 		/* 0 disables the session timer (upstream dcfcf218) */
 		if (options->tickleval < 0) {
 			options->tickleval = 30;
-		}
-	}
-
-	if ((c = getoption(buf, "-volnamelen"))) {
-		options->volnamelen = atoi(c);
-		if (options->volnamelen < 8) {
-			options->volnamelen = 8;	/* max mangled volname "???#FFFF" */
-		}
-		if (options->volnamelen > 255) {
-			options->volnamelen = 255;	/* AFP3 spec */
 		}
 	}
 
@@ -430,25 +416,9 @@ static void show_version_extended(void)
 	puts("No");
 #endif
 
-	printf("  Force volume uid/gid:\t");
-#ifdef FORCE_UIDGID
-	puts("Yes");
-#else
-	puts("No");
-#endif
-
 	printf("            EA support:\t");
 	puts(EA_MODULES);
 
-	printf("           ACL support:\t");
-	puts("No");
-
-	printf("          LDAP support:\t");
-#ifdef HAVE_LDAP
-	puts("Yes");
-#else
-	puts("No");
-#endif
 }
 
 /*
@@ -460,11 +430,6 @@ static void show_paths(void)
 	printf("   AppleVolumes.system:\t%s\n", _PATH_AFPDSYSVOL);
 	printf("  AppleVolumes.default:\t%s\n", _PATH_AFPDDEFVOL);
 	printf("    afp_signature.conf:\t%s\n", _PATH_AFPDSIGCONF);
-#ifdef HAVE_LDAP
-	printf("         afp_ldap.conf:\t%s\n", _PATH_ACL_LDAPCONF);
-#else
-	printf("         afp_ldap.conf:\tnot supported\n");
-#endif
 	printf("       UAM search path:\t%s\n", _PATH_AFPDUAMPATH);
 	printf("  Server messages path:\t%s\n", SERVERTEXT);
 	printf("              lockfile:\t%s\n", _PATH_AFPDLOCK);
@@ -503,7 +468,6 @@ int afp_options_parse(int ac, char **av, struct afp_options *options)
 	if (NULL != (p = strchr(options->hostname, '.'))) {
 		*p = '\0';
 	}
-
 
 	while (EOF != (c = getopt(ac, av, OPTIONS))) {
 		switch (c) {

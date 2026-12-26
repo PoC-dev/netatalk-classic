@@ -59,53 +59,7 @@ struct extmap {
     char		em_type[ 4 ];
 };
 
-#define kTextEncodingUTF8 0x08000103
-
-typedef enum {
-                                        /* Mac OS encodings*/
-  kTextEncodingMacRoman         = 0L,
-  kTextEncodingMacJapanese      = 1,
-  kTextEncodingMacChineseTrad   = 2,
-  kTextEncodingMacKorean        = 3,
-  kTextEncodingMacArabic        = 4,
-  kTextEncodingMacHebrew        = 5,
-  kTextEncodingMacGreek         = 6,
-  kTextEncodingMacCyrillic      = 7,
-  kTextEncodingMacDevanagari    = 9,
-  kTextEncodingMacGurmukhi      = 10,
-  kTextEncodingMacGujarati      = 11,
-  kTextEncodingMacOriya         = 12,
-  kTextEncodingMacBengali       = 13,
-  kTextEncodingMacTamil         = 14,
-  kTextEncodingMacTelugu        = 15,
-  kTextEncodingMacKannada       = 16,
-  kTextEncodingMacMalayalam     = 17,
-  kTextEncodingMacSinhalese     = 18,
-  kTextEncodingMacBurmese       = 19,
-  kTextEncodingMacKhmer         = 20,
-  kTextEncodingMacThai          = 21,
-  kTextEncodingMacLaotian       = 22,
-  kTextEncodingMacGeorgian      = 23,
-  kTextEncodingMacArmenian      = 24,
-  kTextEncodingMacChineseSimp   = 25,
-  kTextEncodingMacTibetan       = 26,
-  kTextEncodingMacMongolian     = 27,
-  kTextEncodingMacEthiopic      = 28,
-  kTextEncodingMacCentralEurRoman = 29,
-  kTextEncodingMacVietnamese    = 30,
-  kTextEncodingMacExtArabic     = 31,   /* The following use script code 0, smRoman*/
-  kTextEncodingMacSymbol        = 33,
-  kTextEncodingMacDingbats      = 34,
-  kTextEncodingMacTurkish       = 35,
-  kTextEncodingMacCroatian      = 36,
-  kTextEncodingMacIcelandic     = 37,
-  kTextEncodingMacRomanian      = 38,
-  kTextEncodingMacCeltic        = 39,
-  kTextEncodingMacGaelic        = 40,
-  kTextEncodingMacKeyboardGlyphs = 41,
-} kTextEncoding_t;
-
-extern char *set_name   (const struct vol *, char *, cnid_t, char *, cnid_t, u_int32_t );
+extern char *set_name   (char *, const char *);
 
 extern struct extmap	*getextmap (const char *);
 extern struct extmap	*getdefextmap (void);
@@ -123,7 +77,7 @@ extern int getmetadata  (struct vol *vol, u_int16_t bitmap, struct path *path,
 
 extern void *get_finderinfo (const struct vol *, const char *, struct adouble *, void *, int);
 
-extern int  copy_path_name (const struct vol *, char *, char *i);
+extern int  copy_path_name (char *, char *);
 
 extern uint32_t get_id  (struct vol *,
                          struct adouble *,

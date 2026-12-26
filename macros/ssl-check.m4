@@ -53,7 +53,7 @@ dnl	compile_ssl=no
 				if test "x$need_dash_r" = "xyes"; then
 					SSL_LIBS="$SSL_LIBS -R$ssldir/$atalk_libname -R$ssldir"
 				fi
-				AC_MSG_RESULT([$ssldir (enabling RANDNUM and DHX support)])
+				AC_MSG_RESULT([$ssldir (enabling RANDNUM support)])
 				CFLAGS="$CFLAGS $SSL_CFLAGS"
 				LIBS="$LIBS $SSL_LIBS"
 
@@ -63,10 +63,7 @@ dnl FIXME: The following looks crude and probably doesn't work properly.
 				dnl Check for "DES" library (for SSLeay, not openssl):
 				AC_CHECK_LIB(des, main)
 
-		 		AC_DEFINE(OPENSSL_DHX,	1, [Define if the OpenSSL DHX modules should be built])
-				AC_DEFINE(UAM_DHX,	1, [Define if the DHX UAM modules should be compiled])
 				neta_cv_have_openssl=yes
-				neta_cv_compile_dhx=yes
 				CFLAGS=$saved_CFLAGS
 				LIBS=$saved_LIBS
 				break

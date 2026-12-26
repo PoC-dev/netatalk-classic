@@ -9,7 +9,6 @@ CLEANFILES = $(GENFILES)
 EXTRA_DIST = \
 	AppleVolumes.default.tmpl \
 	AppleVolumes.system \
-	afp_ldap.conf \
 	afpd.conf.tmpl \
 	atalkd.conf \
 	netatalk.conf \
@@ -19,9 +18,6 @@ OVERWRITE_CONFIG = @OVERWRITE_CONFIG@
 
 CONFFILES = AppleVolumes.system netatalk.conf
 
-if HAVE_ACLS
-CONFFILES += afp_ldap.conf
-endif
 
 CONFFILES += atalkd.conf papd.conf
 

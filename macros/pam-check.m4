@@ -18,25 +18,21 @@ AC_DEFUN([AC_PATH_PAM], [
 	)
 
 	AC_MSG_CHECKING([for PAM installation directory])
-	if test "$host_os" != "solaris"; then
-		if test "x$PAMDIR" = "xNONE" -a "x$require_pam" != "xnever"; then
-		  dnl Test for PAM
-		  pam_paths="/ /usr/ /usr/local/"
-		  for path in $pam_paths; do
-			if test -d "${path}etc/pam.d"; then
-				PAMDIR="$path"
-				break
-			fi
-		  done
+	if test "x$PAMDIR" = "xNONE" -a "x$require_pam" != "xnever"; then
+	  dnl Test for PAM
+	  pam_paths="/ /usr/ /usr/local/"
+	  for path in $pam_paths; do
+		if test -d "${path}etc/pam.d"; then
+			PAMDIR="$path"
+			break
 		fi
+	  done
+	fi
 
-		if test "x$PAMDIR" != "xNONE"; then
-			AC_MSG_RESULT([yes (path: ${PAMDIR}etc/pam.d)])
-		else
-			AC_MSG_RESULT([no])
-		fi
+	if test "x$PAMDIR" != "xNONE"; then
+		AC_MSG_RESULT([yes (path: ${PAMDIR}etc/pam.d)])
 	else
-		AC_MSG_RESULT([/etc/pam.conf (solaris)])
+		AC_MSG_RESULT([no])
 	fi
 		
 	pam_found="no"
@@ -76,7 +72,7 @@ AC_DEFUN([AC_PATH_PAM], [
         dnl Check for some system|common auth file
         AC_MSG_CHECKING([for includable common PAM config])
         pampath="${PAMDIR}etc/pam.d"
-        dnl Debian/SuSE
+        dnl Debian
         if test -f "$pampath/common-auth" ; then
            PAM_DIRECTIVE=include
            PAM_AUTH=common-auth
@@ -90,7 +86,7 @@ AC_DEFUN([AC_PATH_PAM], [
            PAM_ACCOUNT=system-auth
            PAM_PASSWORD=system-auth
            PAM_SESSION=system-auth
-        dnl FreeBSD
+        dnl BSD
         elif test -f "$pampath/system" ; then
            PAM_DIRECTIVE=include
            PAM_AUTH=system

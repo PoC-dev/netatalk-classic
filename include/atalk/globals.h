@@ -14,7 +14,7 @@
 #endif /* ADMIN_GRP */
 
 #ifdef HAVE_NETDB_H
-#include <netdb.h>  /* this isn't header-protected under ultrix */
+#include <netdb.h>
 #endif /* HAVE_NETDB_H */
 
 #include <netatalk/at.h>
@@ -36,15 +36,6 @@
 #define OPTION_USERVOLFIRST  (1 << 1)
 #define OPTION_NOUSERVOL     (1 << 2)
 #define OPTION_CUSTOMICON    (1 << 4)
-#define OPTION_ACL2MACCESS   (1 << 8)
-
-#ifdef FORCE_UIDGID
-/* set up a structure for this */
-typedef struct uidgidset_t {
-    uid_t uid;
-    gid_t gid;
-} uidgidset;
-#endif /* FORCE_UIDGID */
 
 /* a couple of these options could get stuck in unions to save
  * space. */
@@ -78,7 +69,6 @@ struct afp_options {
 #ifdef ADMIN_GRP
     gid_t admingid;
 #endif /* ADMIN_GRP */
-    int    volnamelen;
 
     /* default value for winbind authentication */
     char *ntdomain, *ntseparator;
@@ -104,10 +94,6 @@ typedef struct _AFPObj {
     void *uam_cookie; /* cookie for uams */
     struct session_info  sinfo;
     uid_t uid; 	/* client running user id */
-#ifdef FORCE_UIDGID
-    int                 force_uid;
-    uidgidset		uidgid;
-#endif
 } AFPObj;
 
 /* typedef for AFP functions handlers */

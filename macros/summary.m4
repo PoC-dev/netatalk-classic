@@ -22,9 +22,6 @@ AC_DEFUN([AC_NETATALK_CONFIG_SUMMARY], [
 	if test "x$netatalk_cv_use_shadowpw" = "xyes"; then
         	uams_using_options="$uams_using_options SHADOW"
 	fi
-	if test "x$neta_cv_compile_dhx" = "xyes"; then
-		AC_MSG_RESULT([         DHX     ($uams_using_options)])
-	fi
 	if test "x$neta_cv_have_openssl" = "xyes"; then
 		AC_MSG_RESULT([         RANDNUM (afppasswd)])
 	fi
@@ -34,14 +31,11 @@ AC_DEFUN([AC_NETATALK_CONFIG_SUMMARY], [
 	AC_MSG_RESULT([         admin group support:     $netatalk_cv_admin_group])
 	AC_MSG_RESULT([         valid shell check:       $netatalk_cv_use_shellcheck])
 	AC_MSG_RESULT([         cracklib support:        $netatalk_cv_with_cracklib])
-	AC_MSG_RESULT([         force volume uid/gid:    $netatalk_cv_force_uidgid])
-	AC_MSG_RESULT([         ACL support:             $with_acl_support])
-	AC_MSG_RESULT([         LDAP support:            $with_ldap])
 	if test x"$use_pam_so" = x"yes" -a x"$netatalk_cv_install_pam" = x"no"; then
 		AC_MSG_RESULT([])
 		AC_MSG_WARN([ PAM support was configured for your system, but the netatalk PAM configuration file])
 		AC_MSG_WARN([ cannot be installed. Please install the config/netatalk.pamd file manually.])
-		AC_MSG_WARN([ If you're running Solaris or BSD you'll have to edit /etc/pam.conf to get PAM working.])
+		AC_MSG_WARN([ If you're running NetBSD you may have to edit /etc/pam.conf to get PAM working.])
 		AC_MSG_WARN([ You can also re-run configure and specify --without-pam to disable PAM support.])
 	fi
 

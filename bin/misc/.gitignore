@@ -1,7 +1,6 @@
 Makefile
 Makefile.in
 netacnv
-afpldaptest
 logger_test
 .deps
 .libs

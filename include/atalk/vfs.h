@@ -45,8 +45,6 @@
 #define VFS_FUNC_ARGS_SETDIRMODE const struct vol *vol,  const char *name, mode_t mode, struct stat *st
 #define VFS_FUNC_VARS_SETDIRMODE vol, name, mode, st
 
-#define VFS_FUNC_ARGS_SETDIRUNIXMODE const struct vol *vol, const char *name, mode_t mode, struct stat *st
-#define VFS_FUNC_VARS_SETDIRUNIXMODE vol, name, mode, st
 
 #define VFS_FUNC_ARGS_SETDIROWNER const struct vol *vol, const char *name, uid_t uid, gid_t gid
 #define VFS_FUNC_VARS_SETDIROWNER vol, name, uid, gid
@@ -76,7 +74,6 @@ struct vfs_ops {
     int (*vfs_deletecurdir)  (VFS_FUNC_ARGS_DELETECURDIR);
     int (*vfs_setfilmode)    (VFS_FUNC_ARGS_SETFILEMODE);
     int (*vfs_setdirmode)    (VFS_FUNC_ARGS_SETDIRMODE);
-    int (*vfs_setdirunixmode)(VFS_FUNC_ARGS_SETDIRUNIXMODE);
     int (*vfs_setdirowner)   (VFS_FUNC_ARGS_SETDIROWNER);
     int (*vfs_deletefile)    (VFS_FUNC_ARGS_DELETEFILE);
     int (*vfs_renamefile)    (VFS_FUNC_ARGS_RENAMEFILE);

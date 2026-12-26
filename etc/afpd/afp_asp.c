@@ -10,7 +10,6 @@
 
 #include "config.h"
 
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,11 +34,6 @@
 #include "fork.h"
 #include "dircache.h"
 #include "directory.h"
-
-#ifdef FORCE_UIDGID
-#warning UIDGID
-#include "uid.h"
-#endif				/* FORCE_UIDGID */
 
 extern int debug;
 static AFPObj *child;
@@ -383,11 +377,6 @@ void afp_over_asp(AFPObj * obj)
 				/* free the dircache entries the command
 				 * invalidated (as afp_dsi.c did) */
 				dir_free_invalid_q();
-#ifdef FORCE_UIDGID
-				/* bring everything back to old euid, egid */
-				if (obj->force_uid)
-					restore_uidgid(&obj->uidgid);
-#endif				/* FORCE_UIDGID */
 			} else {
 				LOG(log_error, logtype_afpd,
 				    "bad function %X", func);
@@ -430,11 +419,6 @@ void afp_over_asp(AFPObj * obj)
 				/* free the dircache entries the command
 				 * invalidated (as afp_dsi.c did) */
 				dir_free_invalid_q();
-#ifdef FORCE_UIDGID
-				/* bring everything back to old euid, egid */
-				if (obj->force_uid)
-					restore_uidgid(&obj->uidgid);
-#endif				/* FORCE_UIDGID */
 			} else {
 				LOG(log_error, logtype_afpd,
 				    "(write) bad function %X", func);

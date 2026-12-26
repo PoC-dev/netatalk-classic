@@ -39,7 +39,6 @@ int dbd_rebuild_add(DBD * dbd, struct cnid_dbd_rqst *rqst,
 	data.size = CNID_HEADER_LEN + rqst->namelen + 1;
 	memcpy(data.data, &rqst->cnid, sizeof(cnid_t));
 
-	/* FIXME: In cnid_cdb.c Bjoern does a lookup here and returns the CNID found if sucessful. Why? */
 
 	if (dbif_put(dbd, DBIF_CNID, &key, &data, 0) < 0) {
 		rply->result = CNID_DBD_RES_ERR_DB;

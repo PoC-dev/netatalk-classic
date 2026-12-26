@@ -32,9 +32,6 @@ struct vol {
     charset_t       v_maccharset;
     u_int16_t       v_mtou_flags;    /* flags for convert_charset in mtoupath */
     u_int16_t       v_utom_flags;
-    long            v_kTextEncoding; /* mac charset encoding in network order
-                                      * FIXME: should be a u_int32_t ? */
-    size_t          max_filename;
     char            *v_veto;
     int             v_adouble;    /* adouble format: v1, v2, sfm ... */
     int             v_ad_options; /* adouble option NODEV, NOCACHE, etc.. */
@@ -46,9 +43,7 @@ struct vol {
     mode_t          v_perm;  /* default permission value OR with requested perm*/
     mode_t          v_dperm; /* default directories permission value OR with requested perm*/
     mode_t          v_fperm; /* default files permission value OR with requested perm*/
-    ucs2_t          *v_u8mname;     /* converted to utf8-mac in ucs2 */
     ucs2_t          *v_macname;     /* mangled to legacy longname in ucs2 */
-    ucs2_t          *v_name;        /* either v_u8mname or v_macname */
 
     /* get/set volparams */
     time_t          v_ctime;  /* volume creation date, not unix ctime */
@@ -84,20 +79,14 @@ struct vol {
     char            *v_postexec;
     int             v_root_preexec_close;
     int             v_preexec_close;
-#ifdef FORCE_UIDGID
-    char            *v_forceuid;
-    char            *v_forcegid;
-#endif
 };
 
 #define AFPVOL_OPEN (1<<0)
 
-/* flags  for AFS and quota 0xxx0 */
+/* how the free space is determined 0xxx0 */
 #define AFPVOL_GVSMASK  (7<<2)
 #define AFPVOL_NONE (0<<2)
-#define AFPVOL_AFSGVS   (1<<2)
 #define AFPVOL_USTATFS  (2<<2)
-#define AFPVOL_UQUOTA   (4<<2)
 
 /*
   Flags that alter volume behaviour.
@@ -128,7 +117,6 @@ struct vol {
 
 #define AFPVOL_CACHE     (1 << 21)   /* Use adouble v2 CNID caching. Default: yes */
 #define AFPVOL_INV_DOTS  (1 << 22)   /* dots files are invisible */
-#define AFPVOL_ACLS      (1 << 24)   /* Volume supports ACLS */
 #define AFPVOL_SEARCHDB  (1 << 25)   /* Use fast CNID db search instead of filesystem */
 #define AFPVOL_FOLLOWSYM (1 << 27)   /* follow symlinks on the server, default is not to */
 
@@ -187,11 +175,8 @@ int wincheck(const struct vol *vol, const char *path);
 #define VOLPBIT_XBTOTAL 10
 #define VOLPBIT_BSIZE   11        /* block size */
 
-#define utf8_encoding() (afp_version >= 30)
-
 #define vol_noadouble(vol) (((vol)->v_flags & AFPVOL_NOADOUBLE) ? 1 : 0)
 #define vol_nodev(vol) (((vol)->v_flags & AFPVOL_NODEV) ? 1 : 0)
-#define vol_unix_priv(vol) (afp_version >= 30 && ((vol)->v_flags & AFPVOL_UNIX_PRIV))
 #define vol_inv_dots(vol) (((vol)->v_flags & AFPVOL_INV_DOTS) ? 1 : 0)
 #define vol_syml_opt(vol) (((vol)->v_flags & AFPVOL_FOLLOWSYM) ? 0 : O_NOFOLLOW)
 

@@ -39,8 +39,8 @@ struct savedt {
 typedef unsigned char CreatorType[4];
 
 extern char	*dtfile (const struct vol *, u_char [], char *);
-extern char	*mtoupath (const struct vol *, char *, cnid_t, int utf8);
-extern char	*utompath (const struct vol *, char *, cnid_t, int utf8);
+extern char	*mtoupath (const struct vol *, char *, cnid_t);
+extern char	*utompath (const struct vol *, char *, cnid_t);
 
 /* FP functions */
 int afp_opendt (AFPObj *obj, char *ibuf, size_t ibuflen, char *rbuf,  size_t *rbuflen);

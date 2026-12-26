@@ -22,7 +22,7 @@
  * Starting with Netatalk 2.2 searching by name criteria utilizes the
  * CNID database in conjunction with an enhanced cnid_dbd. This requires
  * the use of cnidscheme:dbd for the searched volume, the new functionality
- * is not built into cnidscheme:cdb.
+ * is not built into every CNID scheme.
  */
 
 #include "config.h"
@@ -271,7 +271,7 @@ static int crit_check(struct vol *vol, struct path *path)
 		 */
 		if (!
 		    (path->m_name =
-		     utompath(vol, path->u_name, 0, utf8_encoding()))) {
+		     utompath(vol, path->u_name, 0))) {
 			/*retry with the right id */
 
 			cnid_t id;
@@ -288,8 +288,7 @@ static int crit_check(struct vol *vol, struct path *path)
 			path->id = id;
 			if (!
 			    (path->m_name =
-			     utompath(vol, path->u_name, id,
-				      utf8_encoding()))) {
+			     utompath(vol, path->u_name, id))) {
 				return 0;
 			}
 		}
@@ -794,7 +793,7 @@ static int catsearch_db(struct vol *vol,
 
 		memset(&path, 0, sizeof(path));
 		path.u_name = name;
-		path.m_name = utompath(vol, name, cnid, utf8_encoding());
+		path.m_name = utompath(vol, name, cnid);
 
 		if (of_stat(vol, &path) != 0) {
 			switch (errno) {
@@ -1048,8 +1047,7 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 		memcpy(c1.utf8name, spec1 + 2, namelen);
 		c1.utf8name[namelen] = 0;
 		if ((uname =
-		     mtoupath(vol, c1.utf8name, 0,
-			      utf8_encoding())) == NULL)
+		     mtoupath(vol, c1.utf8name, 0)) == NULL)
 			return AFPERR_PARAM;
 
 		/* convert charset */

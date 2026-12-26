@@ -1,6 +1,6 @@
 # Makefile.am for contrib/
 
-SUBDIRS = macusers misc shell_utils printing
+SUBDIRS = macusers misc shell_utils
 
 if COMPILE_TIMELORD
 SUBDIRS += timelord

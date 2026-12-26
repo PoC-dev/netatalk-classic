@@ -1,8 +1,7 @@
 This is a implementation of the netatalk CNID database support that
 attempts to put all functionality into a separate daemon called cnid_dbd.
 There is one such daemon per netatalk volume. The underlying database
-structure is based on Berkeley DB and the database format is the same
-as in the cdb CNID backend, so this can be used as a drop-in replacement.
+structure is based on Berkeley DB.
 
 Advantages: 
 

@@ -458,9 +458,9 @@ static void help(void)
 	fprintf(stdout,
 		"     uniconv -c dbd -f ASCII -t UTF8 -m MAC_ROMAN /path/to/share\n");
 	fprintf(stdout,
-		"     uniconv -c cdb -f ISO-8859-1 -t UTF8 -m MAC_ROMAN /path/to/share\n");
+		"     uniconv -c dbd -f ISO-8859-1 -t UTF8 -m MAC_ROMAN /path/to/share\n");
 	fprintf(stdout,
-		"     uniconv -c cdb -f ISO-8859-ADAPTED -t ASCII -m MAC_ROMAN /path/to/share\n");
+		"     uniconv -c dbd -f ISO-8859-ADAPTED -t ASCII -m MAC_ROMAN /path/to/share\n");
 	fprintf(stdout,
 		"     uniconv -f UTF8 -t ASCII -m MAC_ROMAN /path/to/share\n\n");
 	fprintf(stdout, "Options:\n");
@@ -474,7 +474,7 @@ static void help(void)
 	fprintf(stdout, "\t-n\t`dry run', don't change anything.\n");
 	fprintf(stdout, "\t-d\tDon't CAP encode leading dots (:2e).\n");
 	fprintf(stdout,
-		"\t-c\tCNID backend used on this volume, usually cdb or dbd.\n");
+		"\t-c\tCNID backend used on this volume, dbd or last.\n");
 	fprintf(stdout,
 		"\t\tIf not specified, the default cnid backend `%s' is used\n",
 		DEFAULT_CNID_SCHEME);

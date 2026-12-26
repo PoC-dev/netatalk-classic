@@ -103,7 +103,6 @@ extern int ea_renamefile(VFS_FUNC_ARGS_RENAMEFILE);
 extern int ea_copyfile(VFS_FUNC_ARGS_COPYFILE);
 extern int ea_chown(VFS_FUNC_ARGS_CHOWN);
 extern int ea_chmod_file(VFS_FUNC_ARGS_SETFILEMODE);
-extern int ea_chmod_dir(VFS_FUNC_ARGS_SETDIRUNIXMODE);
 
 /* native EAs */
 /* native EA VFSfile/dir cp/mv/rm */

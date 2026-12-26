@@ -105,15 +105,6 @@
 #                         A value of 0 disables session timer tickles.
 #     -[no]icon           [Don't] Use the platform-specific icon. Recent
 #                         Mac OS don't display it any longer.
-#     -volnamelen <number>
-#                         Max length of UTF8-MAC volume name for Mac OS X.
-#                         Note that Hangul is especially sensitive to this.
-#                           255: limit of spec
-#                           80:  limit of generic Mac OS X (default)
-#                           73:  limit of Mac OS X 10.1, if >= 74
-#                                Finder crashed and restart repeatedly.
-#                         Mac OS 9 and earlier is not influenced by this,
-#                         Maccharset volume names are always limitted to 27.
 #     -[un]setuplog "<logtype> <loglevel> [<filename>]"
 #                         Specify that any message of a loglevel up to the
 #                         given loglevel should be logged to the given file.
@@ -187,7 +178,6 @@
 #                         entry takes about 100 bytes, which is not much, but
 #                         remember that every afpd child process for every
 #                         connected user has its cache.
-#     -noacl2maccess      Don't map filesystem ACLs to effective permissions.
 #
 #   Codepage Options:
 #     -unixcodepage <CODEPAGE>  Specifies the servers unix codepage,

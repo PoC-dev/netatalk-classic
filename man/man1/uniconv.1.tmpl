@@ -37,7 +37,7 @@ encoding\&.
 .PP
 \-c
 .RS 4
-CNID backend used on this volume, usually cdb or dbd\&. Should match the backend selected with afpd for this volume\&. If not specified, the default CNID backend `:DEFAULT_CNID_SCHEME:\' is used
+CNID backend used on this volume, dbd or last\&. Should match the backend selected with afpd for this volume\&. If not specified, the default CNID backend `:DEFAULT_CNID_SCHEME:\' is used
 .RE
 .PP
 \-d
@@ -122,17 +122,7 @@ The CNID backends maintains name to ID mappings\&. If you change a filename outs
 .PP
 If you change a lot of filenames at once, chances are higher that the afpds fallback mechanisms fail, i\&.e\&. files will be assigned new IDs, even though the file hasn\'t changed\&.
 \fBuniconv\fR
-therefore updates the CNID entry for each file/directory directly after it changes the name to avoid inconsistencies\&. The two supported backends for volumes, dbd and cdb, use the same CNID db format\&. Therefore, you
-\fIcould\fR
-use
-\fBuniconv\fR
-with cdb and
-\fBafpd\fR
-with dbd later\&.
-.PP
-\fBWarning\fR: There must not be two processes opening the CNID database using different backends at once! If a volume is still opened with dbd (cnid_metad/cnid_dbd) and you start
-\fBuniconv\fR
-with cdb, the result will be a corrupted CNID database, as the two backends use different locking schemes\&. You might run into additional problems, e\&.g\&. if dbd is compiled with transactions, cdb will not update the transaction logs\&.
+therefore updates the CNID entry for each file/directory directly after it changes the name to avoid inconsistencies\&.
 .PP
 In general, it is recommended to use the same backend for
 \fBuniconv\fR
@@ -152,13 +142,13 @@ example%\fB uniconv \-c dbd \-f ASCII \-t UTF8 \-m MAC_ROMAN /path/to/share\fR
 .RE
 .\}
 .PP
-convert iso8859\-1 volume to UTF\-8, cnidscheme is cdb:
+convert iso8859\-1 volume to UTF\-8, cnidscheme is dbd:
 .sp
 .if n \{\
 .RS 4
 .\}
 .nf
-example%\fB uniconv \-c cdb \-f ISO\-8859\-1 \-t UTF8 \-m MAC_ROMAN /path/to/share\fR
+example%\fB uniconv \-c dbd \-f ISO\-8859\-1 \-t UTF8 \-m MAC_ROMAN /path/to/share\fR
 .fi
 .if n \{\
 .RE

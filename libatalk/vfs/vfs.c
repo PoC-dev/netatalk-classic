@@ -178,32 +178,6 @@ static int RF_setfilmode_adouble(VFS_FUNC_ARGS_SETFILEMODE)
 }
 
 /* ----------------- */
-static int RF_setdirunixmode_adouble(VFS_FUNC_ARGS_SETDIRUNIXMODE)
-{
-	char *adouble = vol->ad_path(name, ADFLAGS_DIR);
-	int dropbox = vol->v_flags;
-
-	if (dir_rx_set(mode)) {
-		if (stickydirmode
-		    (ad_dir(adouble), DIRBITS | mode, dropbox,
-		     vol->v_umask) < 0)
-			return -1;
-	}
-
-	if (adouble_setfilmode
-	    (vol, vol->ad_path(name, ADFLAGS_DIR), mode, st) < 0)
-		return -1;
-
-	if (!dir_rx_set(mode)) {
-		if (stickydirmode
-		    (ad_dir(adouble), DIRBITS | mode, dropbox,
-		     vol->v_umask) < 0)
-			return -1;
-	}
-	return 0;
-}
-
-/* ----------------- */
 static int setdirmode_adouble_loop(const struct vol *vol,
 				   struct dirent *de _U_, char *name,
 				   void *data, int flag)
@@ -578,45 +552,6 @@ static int RF_setfilmode_ads(VFS_FUNC_ARGS_SETFILEMODE)
 }
 
 /* ------------------- */
-static int RF_setdirunixmode_ads(VFS_FUNC_ARGS_SETDIRUNIXMODE)
-{
-	char *adouble = vol->ad_path(name, ADFLAGS_DIR);
-	char ad_p[MAXPATHLEN + 1];
-	int dropbox = vol->v_flags;
-
-	strlcpy(ad_p, ad_dir(adouble), MAXPATHLEN + 1);
-
-	if (dir_rx_set(mode)) {
-
-		/* .AppleDouble */
-		if (stickydirmode
-		    (ad_dir(ad_p), DIRBITS | mode, dropbox,
-		     vol->v_umask) < 0)
-			return -1;
-
-		/* .AppleDouble/.Parent */
-		if (stickydirmode
-		    (ad_p, DIRBITS | mode, dropbox, vol->v_umask) < 0)
-			return -1;
-	}
-
-	if (ads_setfilmode
-	    (vol, ad_dir(vol->ad_path(name, ADFLAGS_DIR)), mode, st) < 0)
-		return -1;
-
-	if (!dir_rx_set(mode)) {
-		if (stickydirmode
-		    (ad_p, DIRBITS | mode, dropbox, vol->v_umask) < 0)
-			return -1;
-		if (stickydirmode
-		    (ad_dir(ad_p), DIRBITS | mode, dropbox,
-		     vol->v_umask) < 0)
-			return -1;
-	}
-	return 0;
-}
-
-/* ------------------- */
 struct dir_mode {
 	mode_t mode;
 	int dropbox;
@@ -873,13 +808,6 @@ static int RF_deletecurdir_osx(VFS_FUNC_ARGS_DELETECURDIR)
 }
 
 /* ---------------- */
-static int RF_setdirunixmode_osx(VFS_FUNC_ARGS_SETDIRUNIXMODE)
-{
-	return adouble_setfilmode(vol, vol->ad_path(name, ADFLAGS_DIR),
-				  mode, st);
-}
-
-/* ---------------- */
 static int RF_setdirmode_osx(VFS_FUNC_ARGS_SETDIRMODE)
 {
 	return 0;
@@ -951,9 +879,7 @@ VFS_MFUNC(chown, VFS_FUNC_ARGS_CHOWN, VFS_FUNC_VARS_CHOWN)
 	  VFS_FUNC_VARS_DELETECURDIR)
     VFS_MFUNC(setfilmode, VFS_FUNC_ARGS_SETFILEMODE, VFS_FUNC_VARS_SETFILEMODE)
     VFS_MFUNC(setdirmode, VFS_FUNC_ARGS_SETDIRMODE, VFS_FUNC_VARS_SETDIRMODE)
-    VFS_MFUNC(setdirunixmode, VFS_FUNC_ARGS_SETDIRUNIXMODE,
-	  VFS_FUNC_VARS_SETDIRUNIXMODE)
-    VFS_MFUNC(setdirowner, VFS_FUNC_ARGS_SETDIROWNER,
+        VFS_MFUNC(setdirowner, VFS_FUNC_ARGS_SETDIROWNER,
 	  VFS_FUNC_VARS_SETDIROWNER)
     VFS_MFUNC(deletefile, VFS_FUNC_ARGS_DELETEFILE, VFS_FUNC_VARS_DELETEFILE)
     VFS_MFUNC(renamefile, VFS_FUNC_ARGS_RENAMEFILE, VFS_FUNC_VARS_RENAMEFILE)
@@ -975,7 +901,6 @@ static struct vfs_ops vfs_master_funcs = {
 	vfs_deletecurdir,
 	vfs_setfilmode,
 	vfs_setdirmode,
-	vfs_setdirunixmode,
 	vfs_setdirowner,
 	vfs_deletefile,
 	vfs_renamefile,
@@ -993,7 +918,6 @@ static struct vfs_ops netatalk_adouble = {
 	/* vfs_deletecurdir:  */ RF_deletecurdir_adouble,
 	/* vfs_setfilmode:    */ RF_setfilmode_adouble,
 	/* vfs_setdirmode:    */ RF_setdirmode_adouble,
-	/* vfs_setdirunixmode: */ RF_setdirunixmode_adouble,
 	/* vfs_setdirowner:   */ RF_setdirowner_adouble,
 	/* vfs_deletefile:    */ RF_deletefile_adouble,
 	/* vfs_renamefile:    */ RF_renamefile_adouble,
@@ -1007,7 +931,6 @@ static struct vfs_ops netatalk_adouble_osx = {
 	/* vfs_deletecurdir:  */ RF_deletecurdir_osx,
 	/* vfs_setfilmode:    */ RF_setfilmode_adouble,
 	/* vfs_setdirmode:    */ RF_setdirmode_osx,
-	/* vfs_setdirunixmode: */ RF_setdirunixmode_osx,
 	/* vfs_setdirowner:   */ RF_setdirowner_osx,
 	/* vfs_deletefile:    */ RF_deletefile_adouble,
 	/* vfs_renamefile:    */ RF_renamefile_osx,
@@ -1022,7 +945,6 @@ static struct vfs_ops netatalk_adouble_sfm = {
 	/* vfs_deletecurdir:  */ RF_deletecurdir_ads,
 	/* vfs_setfilmode:    */ RF_setfilmode_ads,
 	/* vfs_setdirmode:    */ RF_setdirmode_ads,
-	/* vfs_setdirunixmode: */ RF_setdirunixmode_ads,
 	/* vfs_setdirowner:   */ RF_setdirowner_ads,
 	/* vfs_deletefile:    */ RF_deletefile_ads,
 	/* vfs_renamefile:    */ RF_renamefile_ads,
@@ -1043,7 +965,6 @@ static struct vfs_ops netatalk_ea_adouble = {
 	/* vfs_setfilmode:    */ ea_chmod_file,
 					/* vfs_setdirmode:    */ NULL,
 					/* ok */
-	/* vfs_setdirunixmode: */ ea_chmod_dir,
 					/* vfs_setdirowner:   */ NULL,
 					/* ok */
 	/* vfs_deletefile:    */ ea_deletefile,
@@ -1058,7 +979,6 @@ static struct vfs_ops netatalk_ea_sys = {
 	/* rf_deletecurdir:   */ NULL,
 	/* rf_setfilmode:     */ NULL,
 	/* rf_setdirmode:     */ NULL,
-	/* rf_setdirunixmode: */ NULL,
 	/* rf_setdirowner:    */ NULL,
 	/* rf_deletefile:     */ NULL,
 	/* rf_renamefile:     */ NULL,

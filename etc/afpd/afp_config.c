@@ -19,10 +19,6 @@
 #include <atalk/afp.h>
 #include <atalk/server_child.h>
 
-#ifdef HAVE_LDAP
-#include <atalk/ldapconfig.h>
-#endif
-
 #include <atalk/globals.h>
 #include "afp_config.h"
 #include "uam_auth.h"
@@ -61,7 +57,6 @@ void configfree(AFPConfig * configs, const AFPConfig * config)
 	/* drop any volumes and extension mappings loaded so far */
 	unload_volumes_and_extmap();
 }
-
 
 static void asp_cleanup(const AFPConfig * config)
 {
@@ -193,7 +188,6 @@ static AFPConfig *ASPConfigInit(const struct afp_options *options,
 	return NULL;
 }
 
-
 /* allocate the configuration of one server */
 static AFPConfig *AFPConfigInit(struct afp_options *options,
 				const struct afp_options *defoptions)
@@ -211,7 +205,6 @@ static AFPConfig *AFPConfigInit(struct afp_options *options,
 
 	if ((config = ASPConfigInit(options, refcount)))
 		config->defoptions = defoptions;
-
 
 	/* set signature */
 	set_signature(options);
@@ -275,11 +268,6 @@ AFPConfig *configinit(struct afp_options *cmdline)
 		} else if ((config->next = AFPConfigInit(&options, cmdline)))
 			config = config->next;
 	}
-
-#ifdef HAVE_LDAP
-	/* Parse afp_ldap.conf */
-	acl_ldap_readconfig(_PATH_ACL_LDAPCONF);
-#endif				/* HAVE_LDAP */
 
 	LOG(log_debug, logtype_afpd, "Finished parsing Config File");
 	fclose(fp);

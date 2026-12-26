@@ -41,7 +41,6 @@ extern struct afp_options default_options;
 
 extern int gmem            (const gid_t);
 extern int setdeskmode      (const mode_t);
-extern int setdirunixmode   (const struct vol *, const char *, mode_t);
 extern int setdirmode       (const struct vol *, const char *, mode_t);
 extern int setdeskowner     (const uid_t, const gid_t);
 extern int setdirowner      (const struct vol *, const char *, const uid_t, const gid_t);

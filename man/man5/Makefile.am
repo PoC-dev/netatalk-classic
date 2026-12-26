@@ -16,13 +16,11 @@ SUFFIXES = .tmpl .
 GENERATED_MANS = AppleVolumes.default.5 \
 	afpd.conf.5 \
 	netatalk.conf.5 \
-	afp_ldap.conf.5 \
 	afp_signature.conf.5
 
 TEMPLATE_FILES = AppleVolumes.default.5.tmpl \
 	afpd.conf.5.tmpl \
 	netatalk.conf.5.tmpl \
-	afp_ldap.conf.5.tmpl \
 	afp_signature.conf.5.tmpl
 
 ATALK_MANS = atalkd.conf.5.tmpl papd.conf.5.tmpl

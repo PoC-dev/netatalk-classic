@@ -76,14 +76,6 @@ static void free_extmap(void);
 #define VOLOPT_CNIDSCHEME    17
 #define VOLOPT_ADOUBLE       18	/* adouble version */
 
-#ifdef FORCE_UIDGID
-#warning UIDGID
-#include "uid.h"
-
-#define VOLOPT_FORCEUID      19	/* force uid for username x */
-#define VOLOPT_FORCEGID      20	/* force gid for group x */
-#endif				/* FORCE_UIDGID */
-
 #define VOLOPT_UMASK         21
 #define VOLOPT_DPERM         24	/* dperm default directories perms */
 #define VOLOPT_FPERM         25	/* fperm default files perms */
@@ -144,7 +136,6 @@ static void volfree(struct vol_option *options,
 		}
 	}
 }
-
 
 #define is_var(a, b) (strncmp((a), (b), 2) == 0)
 
@@ -306,7 +297,6 @@ static int optionok(const char *buf, const char *opt, const char *val)
 	return 1;
 }
 
-
 /* -------------------- */
 static void setoption(struct vol_option *options, struct vol_option *save,
 		      int opt, const char *val)
@@ -449,9 +439,6 @@ static void volset(struct vol_option *options, struct vol_option *save,
 			else if (strcasecmp(p, "searchdb") == 0)
 				options[VOLOPT_FLAGS].i_value |=
 				    AFPVOL_SEARCHDB;
-			else if (strcasecmp(p, "noacls") == 0)
-				options[VOLOPT_FLAGS].i_value &=
-				    ~AFPVOL_ACLS;
 			else if (strcasecmp(p, "followsymlinks") == 0)
 				options[VOLOPT_FLAGS].i_value |=
 				    AFPVOL_FOLLOWSYM;
@@ -489,15 +476,6 @@ static void volset(struct vol_option *options, struct vol_option *save,
 	} else if (optionok(tmp, "password:", val)) {
 		setoption(options, save, VOLOPT_PASSWORD, val);
 
-#ifdef FORCE_UIDGID
-
-		/* this code allows forced uid/gid per volume settings */
-	} else if (optionok(tmp, "forceuid:", val)) {
-		setoption(options, save, VOLOPT_FORCEUID, val);
-	} else if (optionok(tmp, "forcegid:", val)) {
-		setoption(options, save, VOLOPT_FORCEGID, val);
-
-#endif				/* FORCE_UIDGID */
 	} else if (optionok(tmp, "root_preexec:", val)) {
 		setoption(options, save, VOLOPT_ROOTPREEXEC, val);
 
@@ -542,7 +520,7 @@ static void showvol(const ucs2_t * name)
 {
 	struct vol *volume;
 	for (volume = Volumes; volume; volume = volume->v_next) {
-		if (volume->v_hide && !strcasecmp_w(volume->v_name, name)) {
+		if (volume->v_hide && !strcasecmp_w(volume->v_macname, name)) {
 			volume->v_hide = 0;
 			return;
 		}
@@ -554,11 +532,10 @@ static int creatvol(AFPObj * obj, struct passwd *pwd, char *path, char *name, st
     )
 {
 	struct vol *volume;
-	int suffixlen, vlen, tmpvlen, u8mvlen, macvlen;
+	int suffixlen, vlen, tmpvlen, macvlen;
 	int hide = 0;
 	char tmpname[AFPVOL_U8MNAMELEN + 1];
-	ucs2_t u8mtmpname[(AFPVOL_U8MNAMELEN + 1) * 2],
-	    mactmpname[(AFPVOL_MACNAMELEN + 1) * 2];
+	ucs2_t mactmpname[(AFPVOL_MACNAMELEN + 1) * 2];
 	char suffix[6];		/* max is #FFFF */
 	u_int16_t flags;
 
@@ -581,45 +558,6 @@ static int creatvol(AFPObj * obj, struct passwd *pwd, char *path, char *name, st
 		     lastvid + 1);
 
 	vlen = strlen(name);
-
-	/* Unicode Volume Name */
-	/* Firstly convert name from unixcharset to UTF8-MAC */
-	flags = CONV_IGNORE;
-	tmpvlen =
-	    convert_charset(obj->options.unixcharset, CH_UTF8_MAC, 0, name,
-			    vlen, tmpname, AFPVOL_U8MNAMELEN, &flags);
-	if (tmpvlen <= 0) {
-		strcpy(tmpname, "???");
-		tmpvlen = 3;
-	}
-
-	/* Do we have to mangle ? */
-	if ((flags & CONV_REQMANGLE)
-	    || (tmpvlen > obj->options.volnamelen)) {
-		if (tmpvlen + suffixlen > obj->options.volnamelen) {
-			flags = CONV_FORCE;
-			tmpvlen =
-			    convert_charset(obj->options.unixcharset,
-					    CH_UTF8_MAC, 0, name, vlen,
-					    tmpname,
-					    obj->options.volnamelen -
-					    suffixlen, &flags);
-			tmpname[tmpvlen >= 0 ? tmpvlen : 0] = 0;
-		}
-		strcat(tmpname, suffix);
-		tmpvlen = strlen(tmpname);
-	}
-
-	/* Secondly convert name from UTF8-MAC to UCS2 */
-	if (0 >=
-	    (u8mvlen =
-	     convert_string(CH_UTF8_MAC, CH_UCS2, tmpname, tmpvlen,
-			    u8mtmpname, AFPVOL_U8MNAMELEN * 2)))
-		return -1;
-
-	LOG(log_maxdebug, logtype_afpd,
-	    "createvol: Volume '%s' -> UTF8-MAC Name: '%s'", name,
-	    tmpname);
 
 	/* Maccharset Volume Name */
 	/* Firsty convert name from unixcharset to maccharset */
@@ -665,11 +603,7 @@ static int creatvol(AFPObj * obj, struct passwd *pwd, char *path, char *name, st
 
 	/* check duplicate */
 	for (volume = Volumes; volume; volume = volume->v_next) {
-		if ((utf8_encoding()
-		     && (strcasecmp_w(volume->v_u8mname, u8mtmpname) == 0))
-		    || (!utf8_encoding()
-			&& (strcasecmp_w(volume->v_macname, mactmpname) ==
-			    0))) {
+		if (strcasecmp_w(volume->v_macname, mactmpname) == 0) {
 			if (volume->v_deleted) {
 				volume->v_new = hide = 1;
 			} else {
@@ -693,13 +627,6 @@ static int creatvol(AFPObj * obj, struct passwd *pwd, char *path, char *name, st
 		return -1;
 	}
 
-	if (NULL == (volume->v_u8mname = strdup_w(u8mtmpname))) {
-		LOG(log_error, logtype_afpd, "creatvol: malloc: %s",
-		    strerror(errno));
-		volume_free(volume);
-		free(volume);
-		return -1;
-	}
 	if (NULL == (volume->v_macname = strdup_w(mactmpname))) {
 		LOG(log_error, logtype_afpd, "creatvol: malloc: %s",
 		    strerror(errno));
@@ -715,8 +642,6 @@ static int creatvol(AFPObj * obj, struct passwd *pwd, char *path, char *name, st
 		return -1;
 	}
 
-	volume->v_name =
-	    utf8_encoding()? volume->v_u8mname : volume->v_macname;
 	volume->v_hide = hide;
 	strcpy(volume->v_path, path);
 
@@ -830,21 +755,6 @@ static int creatvol(AFPObj * obj, struct passwd *pwd, char *path, char *name, st
 		if ((volume->v_flags & AFPVOL_EILSEQ))
 			volume->v_utom_flags |= CONV__EILSEQ;
 
-#ifdef FORCE_UIDGID
-		if (options[VOLOPT_FORCEUID].c_value) {
-			volume->v_forceuid =
-			    strdup(options[VOLOPT_FORCEUID].c_value);
-		} else {
-			volume->v_forceuid = NULL;	/* set as null so as to return 0 later on */
-		}
-
-		if (options[VOLOPT_FORCEGID].c_value) {
-			volume->v_forcegid =
-			    strdup(options[VOLOPT_FORCEGID].c_value);
-		} else {
-			volume->v_forcegid = NULL;	/* set as null so as to return 0 later on */
-		}
-#endif
 		if (!user) {
 			if (options[VOLOPT_PREEXEC].c_value)
 				volume->v_preexec =
@@ -887,7 +797,6 @@ static int creatvol(AFPObj * obj, struct passwd *pwd, char *path, char *name, st
 		check_ea_sys_support(volume);
 	initvol_vfs(volume);
 
-
 	volume->v_next = Volumes;
 	Volumes = volume;
 	return 0;
@@ -922,7 +831,6 @@ static char *myfgets(char *buf, int size, FILE * fp)
 		return (buf);
 	}
 }
-
 
 /* check access list. this function wants something of the following
  * form:
@@ -1300,8 +1208,6 @@ static void volume_free(struct vol *vol)
 {
 	free(vol->v_localname);
 	vol->v_localname = NULL;
-	free(vol->v_u8mname);
-	vol->v_u8mname = NULL;
 	free(vol->v_macname);
 	vol->v_macname = NULL;
 	free(vol->v_path);
@@ -1312,10 +1218,6 @@ static void volume_free(struct vol *vol)
 	free(vol->v_cnidscheme);
 	free(vol->v_dbpath);
 	free(vol->v_gvs);
-#ifdef FORCE_UIDGID
-	free(vol->v_forceuid);
-	free(vol->v_forcegid);
-#endif				/* FORCE_UIDGID */
 }
 
 /* ------------------------------- */
@@ -1391,7 +1293,6 @@ static int getvolspace(struct vol *vol,
 	maxsize = (vol->v_flags & AFPVOL_A2VOL) ? 0x01fffe00 :
 	    (((afp_version < 22) || (vol->v_flags & AFPVOL_LIMITSIZE))
 	     ? 0x7dff8200L : 0xffffffffL);
-
 
 	if ((rc =
 	     ustatfs_getvolspace(vol, xbfree, xbtotal, bsize)) != AFP_OK) {
@@ -1806,17 +1707,8 @@ int afp_getsrvrparms(AFPObj * obj, char *ibuf _U_, size_t ibuflen _U_,
 			continue;	/* config file changed but the volume was mounted */
 		}
 
-		if (utf8_encoding()) {
-			len =
-			    ucs2_to_charset_allocate(CH_UTF8_MAC, &namebuf,
-						     volume->v_u8mname);
-		} else {
-			len =
-			    ucs2_to_charset_allocate(obj->
-						     options.maccharset,
-						     &namebuf,
-						     volume->v_macname);
-		}
+		len = ucs2_to_charset_allocate(obj->options.maccharset,
+					       &namebuf, volume->v_macname);
 
 		if (len == (size_t) -1)
 			continue;
@@ -1909,7 +1801,6 @@ static int volume_codepage(AFPObj * obj, struct vol *volume)
 		    volume->v_maccodepage);
 		return -1;
 	}
-	volume->v_kTextEncoding = htonl(charset->kTextEncoding);
 	return 0;
 }
 
@@ -1944,32 +1835,14 @@ static int volume_openDB(struct vol *volume)
 				  v_cnidport ? volume->v_cnidport :
 				  Cnid_port);
 
-	if (!volume->v_cdb && !(flags & CNID_FLAG_MEMORY)) {
-		/* The first attempt failed and it wasn't yet an attempt to open in-memory */
+	if (!volume->v_cdb) {
 		LOG(log_error, logtype_afpd,
 		    "Can't open volume \"%s\" CNID backend \"%s\" ",
 		    volume->v_path, volume->v_cnidscheme);
-		LOG(log_error, logtype_afpd,
-		    "Reopen volume %s using in memory temporary CNID DB.",
-		    volume->v_path);
-		flags |= CNID_FLAG_MEMORY;
-		volume->v_cdb =
-		    cnid_open(volume->v_path, volume->v_umask, "tdb",
-			      flags, NULL, NULL);
-#ifdef SERVERTEXT
-		/* kill ourself with SIGUSR2 aka msg pending */
-		if (volume->v_cdb) {
-			setmessage
-			    ("Something wrong with the volume's CNID DB, using temporary CNID DB instead."
-			     "Check server messages for details!");
-			kill(getpid(), SIGUSR2);
-			/* deactivate cnid caching/storing in AppleDouble files */
-			volume->v_flags &= ~AFPVOL_CACHE;
-		}
-#endif
+		return -1;
 	}
 
-	return (!volume->v_cdb) ? -1 : 0;
+	return 0;
 }
 
 /*
@@ -2066,15 +1939,8 @@ int afp_openvol(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	if ((volname_tmp = strchr(volname, '+')) != NULL)
 		volname = volname_tmp + 1;
 
-	if (utf8_encoding()) {
-		namelen =
-		    convert_string(CH_UTF8_MAC, CH_UCS2, ibuf, len,
-				   volname, sizeof(obj->oldtmp));
-	} else {
-		namelen =
-		    convert_string(obj->options.maccharset, CH_UCS2, ibuf,
-				   len, volname, sizeof(obj->oldtmp));
-	}
+	namelen = convert_string(obj->options.maccharset, CH_UCS2, ibuf,
+				 len, volname, sizeof(obj->oldtmp));
 
 	if (namelen == 0 || namelen == (size_t) -1) {
 		return AFPERR_PARAM;
@@ -2087,7 +1953,7 @@ int afp_openvol(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 	load_volumes(obj);
 
 	for (volume = Volumes; volume; volume = volume->v_next) {
-		if (strcasecmp_w((ucs2_t *) volname, volume->v_name) == 0) {
+		if (strcasecmp_w((ucs2_t *) volname, volume->v_macname) == 0) {
 			break;
 		}
 	}
@@ -2105,9 +1971,6 @@ int afp_openvol(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 
 	if ((volume->v_flags & AFPVOL_OPEN)) {
 		/* the volume is already open */
-#ifdef FORCE_UIDGID
-		set_uidgid(volume);
-#endif
 		return stat_vol(bitmap, volume, rbuf, rbuflen);
 	}
 
@@ -2120,10 +1983,6 @@ int afp_openvol(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 			return AFPERR_MISC;
 		}
 	}
-
-#ifdef FORCE_UIDGID
-	set_uidgid(volume);
-#endif
 
 	if (volume->v_preexec) {
 		if ((ret = afprun(0, volume->v_preexec, NULL))
@@ -2160,30 +2019,11 @@ int afp_openvol(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 		goto openvol_err;
 	}
 
-	/* initialize volume variables
-	 * FIXME file size
-	 */
-	if (utf8_encoding()) {
-		volume->max_filename = UTF8FILELEN_EARLY;
-	} else {
-		volume->max_filename = MACFILELEN;
-	}
-
 	volume->v_flags |= AFPVOL_OPEN;
 	volume->v_cdb = NULL;
 
-	if (utf8_encoding()) {
-		len =
-		    convert_string_allocate(CH_UCS2, CH_UTF8_MAC,
-					    volume->v_u8mname, namelen,
-					    &vol_mname);
-	} else {
-		len =
-		    convert_string_allocate(CH_UCS2,
-					    obj->options.maccharset,
-					    volume->v_macname, namelen,
-					    &vol_mname);
-	}
+	len = convert_string_allocate(CH_UCS2, obj->options.maccharset,
+				      volume->v_macname, namelen, &vol_mname);
 	if (!vol_mname || len <= 0) {
 		ret = AFPERR_MISC;
 		goto openvol_err;
@@ -2227,7 +2067,6 @@ int afp_openvol(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 			    v_cnidserver ? volume->v_cnidserver : Cnid_srv,
 			    volume->
 			    v_cnidport ? volume->v_cnidport : Cnid_port);
-
 
 		/*
 		 * If you mount a volume twice, the second time the trash appears on
@@ -2325,7 +2164,7 @@ static void deletevol(struct vol *vol)
 
 	closevol(vol);
 	if (vol->v_deleted) {
-		showvol(vol->v_name);
+		showvol(vol->v_macname);
 		volume_free(vol);
 		volume_unlink(vol);
 		free(vol);
@@ -2365,10 +2204,6 @@ struct vol *getvolbyvid(const u_int16_t vid)
 	if (vol == NULL || (vol->v_flags & AFPVOL_OPEN) == 0) {
 		return (NULL);
 	}
-
-#ifdef FORCE_UIDGID
-	set_uidgid(vol);
-#endif				/* FORCE_UIDGID */
 
 	current_vol = vol;
 
@@ -2430,10 +2265,8 @@ void setvoltime(AFPObj * obj, struct vol *vol)
 	/* a little granularity */
 	if (vol->v_mtime < tv.tv_sec) {
 		vol->v_mtime = tv.tv_sec;
-		/* or finder doesn't update free space
-		 * AFP 3.2 and above clients seem to be ok without so many notification
-		 */
-		if (afp_version < 32 && obj->options.server_notif) {
+		/* or finder doesn't update free space */
+		if (obj->options.server_notif) {
 			obj->attention(obj->handle,
 				       AFPATTN_NOTIFY |
 				       AFPATTN_VOLCHANGED);
@@ -2533,7 +2366,6 @@ int wincheck(const struct vol *vol, const char *path)
 	return 1;
 }
 
-
 /*
  * precreate a folder
  * this is only intended for folders in the volume root
@@ -2547,7 +2379,6 @@ static int create_special_folder(const struct vol *vol,
 	u_int16_t attr;
 	struct stat st;
 	int ret;
-
 
 	p = (char *) malloc(strlen(vol->v_path) + strlen(folder->name) +
 			    2);

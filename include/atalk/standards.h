@@ -15,7 +15,7 @@
 #ifndef ATALK_STANDARDS_H
 #define ATALK_STANDARDS_H 1
 
-#if !defined(__FreeBSD__) && !defined(__NetBSD__) && !defined(__OpenBSD__)
+#ifndef __NetBSD__
 # ifndef _XOPEN_SOURCE
 #  define _XOPEN_SOURCE 600
 # endif
