@@ -1,0 +1,59 @@
+.TH A2BOOT 8 "26 Dec 2026" "Netatalk-classic" "Netatalk-classic"
+.SH NAME
+a2boot \- network boot server for the Apple II
+.SH SYNOPSIS
+.B a2boot
+.RB [ \-d ]
+.RB [ \-n
+.IR nbpname ]
+.SH DESCRIPTION
+.B a2boot
+lets an Apple IIgs, or an Apple IIe with the Workstation Card, start over
+AppleTalk. It delivers the boot blocks and the ProDOS 16 image. Everything
+after that comes from a volume served by
+.BR afpd (8),
+which needs the option
+.B prodos
+in
+.BR AppleVolumes.default (5).
+.PP
+The server registers the NBP types
+.BR "Apple //gs" ,
+.B "Apple //e Boot"
+and
+.BR "ProDOS16 Image" .
+Check with
+.BR nbplkup (1).
+.PP
+.BR atalkd (8)
+must be running.
+.B a2boot
+logs to syslog, facility daemon.
+.SH OPTIONS
+.TP
+.B \-d
+Debug mode: stay in the foreground.
+.TP
+.BI \-n " nbpname"
+Register under this name. The default is the host name without the domain.
+.SH FILES
+The boot files are not part of Netatalk-classic. They have to be named exactly
+like this:
+.TP
+.I ":ETCDIR:/a2boot/ProDOS16 Boot Blocks"
+Apple IIgs
+.TP
+.I ":ETCDIR:/a2boot/Apple :2f:2fe Boot Blocks"
+Apple IIe with Workstation Card
+.TP
+.I ":ETCDIR:/a2boot/ProDOS16 Image"
+Apple IIgs, loaded after the boot blocks
+.SH SIGNALS
+On SIGHUP and SIGTERM,
+.B a2boot
+removes its NBP names and exits.
+.SH SEE ALSO
+.BR nbplkup (1),
+.BR AppleVolumes.default (5),
+.BR afpd (8),
+.BR atalkd (8)

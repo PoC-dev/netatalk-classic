@@ -1,0 +1,35 @@
+.TH PSA 8 "26 Dec 2026" "Netatalk-classic" "Netatalk-classic"
+.SH NAME
+psa \- PostScript printer accounting
+.SH SYNOPSIS
+.B psa
+.I accounting-file user host
+.SH DESCRIPTION
+.B psa
+counts the pages of a print job. It is called by
+.BR psf (8)
+when accounting is turned on, and not meant to be called by hand.
+.PP
+Before and after the job,
+.B psf
+sends a small PostScript program to the printer, which returns the value of
+the page counter.
+.B psa
+reads the answers of the printer from standard input and looks for the page
+counts, which are lines starting with an asterisk. Everything else goes to
+standard error, which is the log file of
+.BR lpd .
+.PP
+At the end,
+.B psa
+appends one line to
+.IR accounting-file :
+the number of pages, a tab, and
+.IR host : user .
+.SH EXIT STATUS
+0 on success, 2 if a page count is missing or
+.I accounting-file
+can't be written.
+.SH SEE ALSO
+.BR pap (1),
+.BR psf (8)

@@ -13,10 +13,10 @@ SUFFIXES = .tmpl .
 	    -e s@:VERSION:@${VERSION}@ \
 	    <$< >$@
 
-NONGENERATED_MANS = timelord.8 macipgw.8
-GENERATED_MANS    = afpd.8 cnid_dbd.8 cnid_metad.8 atalkd.8 papd.8 papstatus.8 psf.8
-TEMPLATE_FILES    = afpd.8.tmpl cnid_dbd.8.tmpl cnid_metad.8.tmpl
-ATALK_MANS        = atalkd.8.tmpl papd.8.tmpl papstatus.8.tmpl psf.8.tmpl
+NONGENERATED_MANS = etc2ps.sh.8 macipgw.8 psa.8 timelord.8
+GENERATED_MANS    = a2boot.8 afpd.8 cnid_dbd.8 cnid_metad.8 atalkd.8 papd.8 psf.8
+TEMPLATE_FILES    = a2boot.8.tmpl afpd.8.tmpl cnid_dbd.8.tmpl cnid_metad.8.tmpl
+ATALK_MANS        = atalkd.8.tmpl papd.8.tmpl psf.8.tmpl
 
 TEMPLATE_FILES += $(ATALK_MANS)
 

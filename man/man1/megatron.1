@@ -19,22 +19,26 @@
 .\" * MAIN CONTENT STARTS HERE *
 .\" -----------------------------------------------------------------
 .SH "NAME"
-megatron, unhex, unbin, unsingle, hqx2bin, single2bin, macbinary \- Macintosh file format transformer
+megatron, unhex, unbin, unsingle, hqx2bin, single2bin, macbinary, binheader, nadheader \- Macintosh file format transformer
 .SH "SYNOPSIS"
 .HP \w'\fBmegatron\fR\fB\fR\fBunbin\fR\fB\fR\fBunhex\fR\fB\fR\fBunsingle\fR\fB\fR\fBhqx2bin\fR\fB\fR\fBsingle2bin\fR\fB\fR\fBmacbinary\fR\fB\fR\ 'u
-\fBmegatron\fR\fB\fR [\fIsourcefile\fR...]
+\fBmegatron\fR\fB\fR [\fIoptions\fR] [\fIsourcefile\fR...]
 .br
-\fBunbin\fR\fB\fR [\fIsourcefile\fR...]
+\fBunbin\fR\fB\fR [\fIoptions\fR] [\fIsourcefile\fR...]
 .br
-\fBunhex\fR\fB\fR [\fIsourcefile\fR...]
+\fBunhex\fR\fB\fR [\fIoptions\fR] [\fIsourcefile\fR...]
 .br
-\fBunsingle\fR\fB\fR [\fIsourcefile\fR...]
+\fBunsingle\fR\fB\fR [\fIoptions\fR] [\fIsourcefile\fR...]
 .br
-\fBhqx2bin\fR\fB\fR [\fIsourcefile\fR...]
+\fBhqx2bin\fR\fB\fR [\fIoptions\fR] [\fIsourcefile\fR...]
 .br
-\fBsingle2bin\fR\fB\fR [\fIsourcefile\fR...]
+\fBsingle2bin\fR\fB\fR [\fIoptions\fR] [\fIsourcefile\fR...]
 .br
-\fBmacbinary\fR\fB\fR [\fIsourcefile\fR...]
+\fBmacbinary\fR\fB\fR [\fIoptions\fR] [\fIsourcefile\fR...]
+.br
+\fBbinheader\fR\fB\fR [\fIsourcefile\fR...]
+.br
+\fBnadheader\fR\fB\fR [\fIsourcefile\fR...]
 .SH "DESCRIPTION"
 .PP
 \fBmegatron\fR
@@ -72,6 +76,13 @@ server to some other machine when you can\'t copy them from the server using a M
 .PP
 If
 \fBmegatron\fR
+is called as
+\fBbinheader\fR
+or
+\fBnadheader\fR, it converts nothing, but shows name, comment, type, creator, fork lengths and dates of a MacBinary or AppleDouble file\&.
+.PP
+If
+\fBmegatron\fR
 is called with any other name, it uses the default translation, namely
 \fBunhex\fR\&.
 .PP
@@ -81,12 +92,40 @@ is `\fB\-\fR\', and if the conversion is from a BinHex or MacBinary file,
 \fBmegatron\fR
 will read from standard input\&.
 .PP
-The filename used to store any output file is the filename that is encoded in the source file\&. MacBinary files are created with a "\&.bin" extension\&. In the case of conflicts, the old file is overwritten!
+The filename used to store any output file is the filename that is encoded in the source file\&. MacBinary files are created with a "\&.bin" extension\&. Existing files are not overwritten; the conversion fails with an error instead\&.
 .SH "OPTIONS"
 .PP
 \fB\-v, \-\-version\fR
 .RS 4
 Show version\&.
+.RE
+.PP
+\fB\-\-header\fR
+.RS 4
+Only show the header of the source file, as
+\fBbinheader\fR
+and
+\fBnadheader\fR
+do\&.
+.RE
+.PP
+\fB\-\-filename\fR \fIname\fR
+.RS 4
+Use
+\fIname\fR
+instead of the file name stored in the source file\&. Applies to the next
+\fIsourcefile\fR
+only\&.
+.RE
+.PP
+\fB\-\-stdout\fR
+.RS 4
+Write MacBinary output to standard output\&. Redirect it to a file: in a pipe, the padding at the end of the file is lost\&.
+.RE
+.PP
+\fB\-\-euc\fR, \fB\-\-sjis\fR
+.RS 4
+Convert Japanese file names to EUC\-JP or Shift\-JIS\&. Only for AppleDouble files\&.
 .RE
 .SH "SEE ALSO"
 .PP

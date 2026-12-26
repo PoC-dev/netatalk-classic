@@ -1,0 +1,26 @@
+.TH SHOWPPD 1 "26 Dec 2026" "Netatalk-classic" "Netatalk-classic"
+.SH NAME
+showppd \- show what papd reads from a PPD file
+.SH SYNOPSIS
+.B showppd
+.I ppdfile
+.SH DESCRIPTION
+.B showppd
+reads a PostScript Printer Description file with the same code as
+.BR papd (8)
+and prints the fonts and features it found.
+.B papd
+uses this information to answer questions of the printer driver on the Mac.
+Use
+.B showppd
+to check a PPD file before you enter it in
+.BR papd.conf (5).
+.PP
+The output has one line per item, starting with
+.B Font:
+or
+.BR Feature: .
+A feature missing in the PPD file has the value NULL.
+.SH SEE ALSO
+.BR papd.conf (5),
+.BR papd (8)

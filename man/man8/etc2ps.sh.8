@@ -1,0 +1,31 @@
+.TH ETC2PS.SH 8 "26 Dec 2026" "Netatalk-classic" "Netatalk-classic"
+.SH NAME
+etc2ps.sh \- convert other formats to PostScript for psf
+.SH SYNOPSIS
+.B etc2ps.sh
+.I filter
+.SH DESCRIPTION
+.B etc2ps.sh
+is called by
+.BR psf (8)
+for print jobs that are neither text nor PostScript. It reads the job from
+standard input and writes PostScript to standard output.
+.PP
+The first letters of
+.I filter
+select the format:
+.TP
+.B df
+TeX DVI, converted with
+.BR dvips (1)
+.TP
+.B tf
+troff, converted with
+.BR groff (1)
+.PP
+The script is meant to be adapted: the paths of the converters are set at the
+top, and other formats can be added.
+.SH EXIT STATUS
+2 if the converter isn't installed or the format is unknown.
+.SH SEE ALSO
+.BR psf (8)
