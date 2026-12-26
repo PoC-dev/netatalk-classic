@@ -978,7 +978,7 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 		c1.bdate = AD_DATE_TO_UNIX(c1.bdate);
 		memcpy(&c2.bdate, spec2, sizeof(c2.bdate));
 		spec2 += sizeof(c2.bdate);
-		c1.bdate = AD_DATE_TO_UNIX(c2.bdate);
+		c2.bdate = AD_DATE_TO_UNIX(c2.bdate);
 	}
 
 	/* Finder info */
