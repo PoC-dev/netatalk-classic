@@ -1,7 +1,5 @@
 # TODO
 
-- Rework README, look at old/outdated docs.
-
 - Better integrate `macipgw` into the tree
   - move out rc.d contents to the appropriate directories of the main tree
     - Integrate into the main startup script
@@ -62,7 +60,7 @@
   multi-user). Deliver to that user's terminal; if logged in several times,
   pick the least idle tty (tty atime / utmp). Needs investigation: the
   `write` command is gone from Debian trixie and `wall` may no longer work.
-  Finding on leela (trixie): `/usr/bin/wall` exists (bsdutils) but is not
+  Finding on Debian trixie: `/usr/bin/wall` exists (bsdutils) but is not
   setgid tty, `write` and `mesg` are absent. So the receiver likely has to
   run as root and write to `/dev/pts/N` itself (honouring the user's mesg
   setting), with logind/utmp used to find the sessions. Still open: sender
@@ -152,12 +150,12 @@
 - **Check integration with Samba**: Common `.AppleDouble` handling, file locking.
 
 - **Fast Find File with plocate instead of `searchdb`.** A search walks the
-  whole volume; a first, uncached one over `/home/shared` (162,000 objects)
+  whole volume; a first, uncached one over a volume with 162,000 objects
   takes an estimated 25 s, almost all of it disk access. The existing volume
   option `searchdb` does not help classic Macs: only AFP 3 clients trigger it,
   it only finds names *beginning* with the text, at most 100, and only files
   afpd or `dbd` have already seen. Idea: replace it with an opt-in volume
-  option that asks plocate (0.01 s per query on leela).
+  option that asks plocate (0.01 s per query).
   - Run `plocate` as the logged-in user, so it only returns what that user may
     see; check every hit with stat and the normal search criteria (deleted or
     renamed files, mangled names), assign CNIDs as needed.
