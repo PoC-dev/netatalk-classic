@@ -6,7 +6,6 @@ apple_mv
 apple_rm
 cleanappledouble.pl
 netatalkshorternamelinks.pl
-lp2pap.sh
 apple_dump
 .gitignore
 *.o

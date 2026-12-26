@@ -71,7 +71,7 @@ Optional:
 - PAM: login module uams_pam
 - OpenSSL: "Randnum" login modules and afppasswd
 - CrackLib: rejects weak passwords in afppasswd
-- Perl: apple_dump and cnid2_create
+- Perl: apple_dump
 
 On Debian, the Build-Depends line in debian/control lists the packages.
 
