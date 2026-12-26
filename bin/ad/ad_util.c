@@ -87,8 +87,12 @@ int openvol(const char *path, afpvol_t *vol)
     memset(vol, 0, sizeof(afpvol_t));
 
     /* try to find a .AppleDesktop/.volinfo */
-    if (loadvolinfo((char *)path, &vol->volinfo) != 0)
+    if (loadvolinfo((char *)path, &vol->volinfo) != 0) {
+        /* a volume, but we can't read its settings: don't treat it as a plain directory */
+        if (vol->volinfo.v_path)
+            ERROR("Can't load volume settings of \"%s\"", vol->volinfo.v_path);
         return -1;
+    }
 
     if (STRCMP(vol->volinfo.v_cnidscheme, != , "dbd"))
         ERROR("\"%s\" isn't a \"dbd\" CNID volume!", vol->volinfo.v_path);
@@ -100,12 +104,20 @@ int openvol(const char *path, afpvol_t *vol)
     if (vol->volinfo.v_adouble != AD_VERSION2)
         ERROR("Unsupported adouble versions: %u", vol->volinfo.v_adouble);
 
-    if (vol->volinfo.v_vfs_ea != AFPVOL_EA_SYS)
+    if (vol->volinfo.v_vfs_ea != AFPVOL_EA_SYS
+        && vol->volinfo.v_vfs_ea != AFPVOL_EA_AD
+        && vol->volinfo.v_vfs_ea != AFPVOL_EA_NONE)
         ERROR("Unsupported Extended Attributes option: %u", vol->volinfo.v_vfs_ea);
 
     /* initialize sufficient struct vol for VFS initialisation */
     vol->volume.v_adouble = AD_VERSION2;
-    vol->volume.v_vfs_ea = AFPVOL_EA_SYS;
+    vol->volume.v_vfs_ea = vol->volinfo.v_vfs_ea;
+    vol->volume.v_flags = vol->volinfo.v_flags;
+    vol->volume.v_ad_options = vol->volinfo.v_ad_options;
+    vol->volume.v_volcharset = vol->volinfo.v_volcharset;
+    vol->volume.v_maccharset = vol->volinfo.v_maccharset;
+    vol->volume.v_umask = umask(0);
+    umask(vol->volume.v_umask);
     initvol_vfs(&vol->volume);
 
     if ((vol->volinfo.v_flags & AFPVOL_NODEV))
@@ -161,9 +173,9 @@ char *utompath(const struct volinfo *volinfo, const char *upath)
         flags |= CONV__EILSEQ;
     }
 
-    /* convert charsets */
+    /* convert charsets; like afpd, store names in the Mac's charset */
     if ((size_t)-1 == ( outlen = convert_charset(volinfo->v_volcharset,
-                                                 CH_UTF8_MAC,
+                                                 volinfo->v_maccharset,
                                                  volinfo->v_maccharset,
                                                  u, outlen, mpath, MAXPATHLEN, &flags)) ) {
         SLOG("Conversion from %s to %s for %s failed.",
@@ -330,6 +342,7 @@ cnid_t cnid_for_paths_parent(const afpvol_t *vol,
 
     EC_NULL(rpath = rel_path_in_vol(path, vol->volinfo.v_path));
     EC_NULL(statpath = bfromcstr(vol->volinfo.v_path));
+    EC_ZERO(bcatcstr(statpath, "/"));
 
     l = bsplit(rpath, '/');
     if (l->qty == 1)

@@ -72,9 +72,9 @@ The sample
 \fBprintcap\fR
 entry below invokes
 \fBpsf\fR
-to print text files, PostScript files,
-\fBtroff\fR\'s C/A/T output, and
-\fBTeX\fR\'s DVI output, to an AppleTalk connected LaserWriter Plus\&. Since the LaserWriter Plus stacks pages in descending order, we reverse the pages and print the burst page last\&.
+to print text files, PostScript files and
+\fBtroff\fR
+files to an AppleTalk connected LaserWriter Plus\&. Since the LaserWriter Plus stacks pages in descending order, we reverse the pages and print the burst page last\&.
 .sp
 .if n \{\
 .RS 4
@@ -86,8 +86,7 @@ laser|lp|LaserWriter Plus on AppleTalk:\e
     :lf=/var/log/lpd\-errs:pw#80:hl:\e
     :of=:LIBEXECDIR:/ofpap:\e
     :if=:LIBEXECDIR:/ifpaprev:\e
-    :tf=:LIBEXECDIR:/tfpaprev:\e
-    :df=:LIBEXECDIR:/dfpaprev:
+    :tf=:LIBEXECDIR:/tfpaprev:
 .fi
 .if n \{\
 .RE
@@ -101,6 +100,16 @@ capability\&. Instead, a null device should be created with
 \fBmknod\fR
 for each printer, as has been done above\&.
 .PP
+\fBTeX\fR
+DVI files need one more name, which is not installed by default: create a link
+\fBdfpaprev\fR
+to
+\fBpsf\fR
+in the same directory, and add it to the entry with the
+\fBdf\fR
+capability\&. The conversion is done by
+\fBetc2ps\&.sh\fR(8)\&.
+.PP
 Finally, there is a file in the spool directory,
 /var/spool/lpd/laser, called
 \fB\&.paprc\fR, which
@@ -112,4 +121,5 @@ reads for the AppleTalk name of the printer\&.
 \fBprintcap\fR(5),
 \fBlpd\fR(1),
 \fBmknod\fR(1),
-\fBpap\fR(1)\&.
+\fBpap\fR(1),
+\fBetc2ps\&.sh\fR(8)\&.

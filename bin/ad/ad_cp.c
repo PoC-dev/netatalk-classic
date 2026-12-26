@@ -361,6 +361,66 @@ int ad_cp(int argc, char *argv[])
     return rval;
 }
 
+/*
+ * Create the .AppleDouble directory for dest, if there is none yet. It gets
+ * the mode of its parent directory, regardless of the umask.
+ */
+static int make_adouble_dir(const char *dest, int adflags)
+{
+    char addir[MAXPATHLEN + 1];
+    mode_t omask;
+    int ret;
+
+    strlcpy(addir, dvolume.volume.ad_path(dest, adflags), sizeof(addir));
+    *strrchr(addir, '/') = 0;
+    omask = umask(0);
+    ret = ad_mkdir(addir, 0777);
+    if (ret != 0 && errno == EEXIST)
+        ret = 0;
+    umask(omask);
+    return ret;
+}
+
+/*
+ * Copy AppleDouble file and extended attributes. Files without an AppleDouble
+ * file are normal, e.g. with the volume option "noadouble".
+ */
+static int copy_adouble(const char *from, const char *dest, int adflags)
+{
+    struct stat st;
+
+    if (stat(svolume.volume.ad_path(from, adflags), &st) != 0) {
+        const struct vfs_ops *ea = dvolume.volume.vfs_modules[1];
+
+        if (errno != ENOENT)
+            return -1;
+        if (ea == NULL || ea->vfs_copyfile == NULL)
+            return 0;
+        return ea->vfs_copyfile(&dvolume.volume, -1, from, dest);
+    }
+
+    return dvolume.volume.vfs->vfs_copyfile(&dvolume.volume, -1, from, dest);
+}
+
+/*
+ * Set the dates in the AppleDouble file. With -p, those copied from the source
+ * stay, notably the creation date, which exists nowhere else.
+ */
+static void set_dates(struct adouble *ad, const char *from, int adflags, time_t mtime)
+{
+    struct stat st;
+
+    if (pflag && svolume.volinfo.v_path
+        && svolume.volinfo.v_adouble == AD_VERSION2
+        && stat(svolume.volume.ad_path(from, adflags), &st) == 0)
+        return;
+
+    ad_setdate(ad, AD_DATE_CREATE | AD_DATE_UNIX, mtime);
+    ad_setdate(ad, AD_DATE_MODIFY | AD_DATE_UNIX, mtime);
+    ad_setdate(ad, AD_DATE_ACCESS | AD_DATE_UNIX, mtime);
+    ad_setdate(ad, AD_DATE_BACKUP, AD_DATE_START);
+}
+
 static int copy(const char *path,
                 const struct stat *statp,
                 int tflag,
@@ -503,18 +563,16 @@ static int copy(const char *path,
         /* Create ad dir and copy ".Parent" */
         if (dvolume.volinfo.v_path && dvolume.volinfo.v_adouble == AD_VERSION2) {
 
-            /* Create ".AppleDouble" dir */
-            mode_t omask = umask(0);
-            bstring addir = bfromcstr(to.p_path);
-            bcatcstr(addir, "/.AppleDouble");
-            mkdir(cfrombstr(addir), 02777);
-            bdestroy(addir);
+            /* no more rights on the AppleDouble file than on the original */
+            mode_t omask = umask(dvolume.volume.v_umask | (~statp->st_mode & 077));
+            make_adouble_dir(to.p_path, ADFLAGS_DIR);
 
             if (svolume.volinfo.v_path && svolume.volinfo.v_adouble == AD_VERSION2) {
                 /* copy ".Parent" file */
-                if (dvolume.volume.vfs->vfs_copyfile(&dvolume.volume, -1, path, to.p_path)) {
+                if (copy_adouble(path, to.p_path, ADFLAGS_DIR)) {
                     SLOG("Error copying adouble for %s -> %s", path, to.p_path);
                     badcp = rval = 1;
+                    umask(omask);
                     break;
                 }
             }
@@ -524,6 +582,7 @@ static int copy(const char *path,
             if ((did = cnid_for_path(&dvolume, to.p_path, &pdid)) == CNID_INVALID) {
                 SLOG("Error resolving CNID for %s", to.p_path);
                 badcp = rval = 1;
+                umask(omask);
                 return -1;
             }
 
@@ -531,6 +590,7 @@ static int copy(const char *path,
             struct stat st;
             if (lstat(to.p_path, &st) != 0) {
                 badcp = rval = 1;
+                umask(omask);
                 break;
             }
             ad_init(&ad, dvolume.volinfo.v_adouble, dvolume.volinfo.v_ad_options);
@@ -539,10 +599,7 @@ static int copy(const char *path,
             }
             ad_setid( &ad, st.st_dev, st.st_ino, did, pdid, dvolume.db_stamp);
             ad_setname(&ad, utompath(&dvolume.volinfo, basename(to.p_path)));
-            ad_setdate(&ad, AD_DATE_CREATE | AD_DATE_UNIX, st.st_mtime);
-            ad_setdate(&ad, AD_DATE_MODIFY | AD_DATE_UNIX, st.st_mtime);
-            ad_setdate(&ad, AD_DATE_ACCESS | AD_DATE_UNIX, st.st_mtime);
-            ad_setdate(&ad, AD_DATE_BACKUP, AD_DATE_START);
+            set_dates(&ad, path, ADFLAGS_DIR, pflag ? statp->st_mtime : st.st_mtime);
             ad_flush(&ad);
             ad_close_metadata(&ad);
 
@@ -571,12 +628,15 @@ static int copy(const char *path,
 
         if (dvolume.volinfo.v_path && dvolume.volinfo.v_adouble == AD_VERSION2) {
 
-            mode_t omask = umask(0);
+            /* no more rights on the AppleDouble file than on the original */
+            mode_t omask = umask(dvolume.volume.v_umask | (~statp->st_mode & 077));
+            make_adouble_dir(to.p_path, 0);
             if (svolume.volinfo.v_path && svolume.volinfo.v_adouble == AD_VERSION2) {
                 /* copy ad-file */
-                if (dvolume.volume.vfs->vfs_copyfile(&dvolume.volume, -1, path, to.p_path)) {
+                if (copy_adouble(path, to.p_path, 0)) {
                     SLOG("Error copying adouble for %s -> %s", path, to.p_path);
                     badcp = rval = 1;
+                    umask(omask);
                     break;
                 }
             }
@@ -587,6 +647,7 @@ static int copy(const char *path,
             if ((cnid = cnid_for_path(&dvolume, to.p_path, &did)) == CNID_INVALID) {
                 SLOG("Error resolving CNID for %s", to.p_path);
                 badcp = rval = 1;
+                umask(omask);
                 return -1;
             }
 
@@ -594,6 +655,7 @@ static int copy(const char *path,
             struct stat st;
             if (lstat(to.p_path, &st) != 0) {
                 badcp = rval = 1;
+                umask(omask);
                 break;
             }
             ad_init(&ad, dvolume.volinfo.v_adouble, dvolume.volinfo.v_ad_options);
@@ -602,10 +664,7 @@ static int copy(const char *path,
             }
             ad_setid( &ad, st.st_dev, st.st_ino, cnid, did, dvolume.db_stamp);
             ad_setname(&ad, utompath(&dvolume.volinfo, basename(to.p_path)));
-            ad_setdate(&ad, AD_DATE_CREATE | AD_DATE_UNIX, st.st_mtime);
-            ad_setdate(&ad, AD_DATE_MODIFY | AD_DATE_UNIX, st.st_mtime);
-            ad_setdate(&ad, AD_DATE_ACCESS | AD_DATE_UNIX, st.st_mtime);
-            ad_setdate(&ad, AD_DATE_BACKUP, AD_DATE_START);
+            set_dates(&ad, path, 0, pflag ? statp->st_mtime : st.st_mtime);
             ad_flush(&ad);
             ad_close_metadata(&ad);
             umask(omask);

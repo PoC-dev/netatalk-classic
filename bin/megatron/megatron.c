@@ -275,7 +275,7 @@ int main(int argc, char **argv)
     int		converts = sizeof(name) / sizeof(char *);
     int		module = -1;
     int         flags = 0;
-    char	*progname, newname[ADEDLEN_NAME + 1];
+    char	*progname, newname[ADEDLEN_NAME + 1] = "";
 
     progname = strrchr( argv[ 0 ], '/' );
     if (( progname == NULL ) || ( *progname == '\0' )) {

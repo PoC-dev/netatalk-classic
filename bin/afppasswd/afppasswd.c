@@ -36,6 +36,8 @@
 
 #include <netatalk/endian.h>
 
+/* DES is what the protocol demands; OpenSSL 3 marks these functions deprecated */
+#define OPENSSL_SUPPRESS_DEPRECATED
 #include <openssl/des.h>
 
 #if defined(USE_CRACKLIB)
@@ -183,7 +185,7 @@ static int update_passwd(const char *path, const char *name, int flags)
 	password[PASSWDLEN] = '\0';
 #if defined(USE_CRACKLIB)
 	if (!(flags & OPT_NOCRACK)) {
-		if (passwd = FascistCheck(password, _PATH_CRACKLIB)) {
+		if ((passwd = (char *) FascistCheck(password, _PATH_CRACKLIB)) != NULL) {
 			fprintf(stderr, "Error: %s\n", passwd);
 			err = -1;
 			goto update_done;

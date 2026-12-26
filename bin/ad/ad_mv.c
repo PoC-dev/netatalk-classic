@@ -154,10 +154,8 @@ int ad_mv(int argc, char *argv[])
 
     set_signal();
     cnid_init();
-    if (openvol(argv[argc - 1], &dvolume) != 0) {
-        SLOG("Error opening CNID database for source \"%s\": ", argv[argc - 1]);
-        return 1;
-    }
+    /* not being an AFP volume is fine, do_move() copies then */
+    openvol(argv[argc - 1], &dvolume);
 
     /*
      * If the stat on the target fails or the target isn't a directory,
@@ -166,10 +164,7 @@ int ad_mv(int argc, char *argv[])
     if (stat(argv[argc - 1], &sb) || !S_ISDIR(sb.st_mode)) {
         if (argc > 2)
             usage_mv();
-        if (openvol(argv[0], &svolume) != 0) {
-            SLOG("Error opening CNID database for destination \"%s\": ", argv[0]);
-            return 1;
-        }
+        openvol(argv[0], &svolume);
         rval = do_move(argv[0], argv[1]);
         closevol(&svolume);
         closevol(&dvolume);
@@ -282,13 +277,12 @@ static int do_move(const char *from, const char *to)
         }
 
         if (stat(from, &sb) != 0) {
-            SLOG("Cant stat %s: %s", to, strerror(errno));
+            SLOG("Cant stat %s: %s", from, strerror(errno));
             return -1;
         }
 
         if (rename(from, to) != 0) {
             if (errno == EXDEV) {
-                mustcopy = 1;
                 char path[MAXPATHLEN];
 
                 /*
@@ -306,6 +300,7 @@ static int do_move(const char *from, const char *to)
                         return (1);
                     }
                 }
+                return copy(from, to);
             } else { /* != EXDEV */
                 SLOG("rename %s to %s: %s", from, to, strerror(errno));
                 return (1);
@@ -348,13 +343,15 @@ static int do_move(const char *from, const char *to)
 
         struct adouble ad;
         ad_init(&ad, dvolume.volinfo.v_adouble, dvolume.volinfo.v_ad_options);
-        if (ad_open_metadata(to, S_ISDIR(sb.st_mode) ? ADFLAGS_DIR : 0, O_RDWR, &ad) != 0) {
+        if (ad_open_metadata(to, S_ISDIR(sb.st_mode) ? ADFLAGS_DIR : 0, O_RDWR, &ad) == 0) {
+            ad_setid(&ad, sb.st_dev, sb.st_ino, cnid, newdid, dvolume.db_stamp);
+            ad_flush(&ad);
+            ad_close_metadata(&ad);
+        } else if (errno != ENOENT) {
+            /* no AppleDouble file is normal, e.g. with "noadouble" */
             SLOG("Error opening adouble for: %s", to);
             return 1;
         }
-        ad_setid(&ad, sb.st_dev, sb.st_ino, cnid, newdid, dvolume.db_stamp);
-        ad_flush(&ad);
-        ad_close_metadata(&ad);
 
         if (vflg)
             printf("%s -> %s\n", from, to);

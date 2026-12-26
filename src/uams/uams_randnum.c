@@ -32,6 +32,8 @@
 #include <atalk/uam.h>
 
 
+/* DES is what the protocol demands; OpenSSL 3 marks these functions deprecated */
+#define OPENSSL_SUPPRESS_DEPRECATED
 #include <openssl/des.h>
 
 #ifdef USE_CRACKLIB

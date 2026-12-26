@@ -389,6 +389,8 @@ static int create_ea_header(const char * restrict uname,
     char *ptr;
 
     if ((fd = open(uname, O_RDWR | O_CREAT | O_EXCL, 0666 & ~ea->vol->v_umask)) == -1) {
+        if (errno == ENOENT)
+            return -1;
         LOG(log_error, logtype_afpd, "ea_create: open race condition with ea header for file: %s", uname);
         return -1;
     }
@@ -634,7 +636,9 @@ int ea_open(const struct vol * restrict vol,
             /* create it */
             ea->ea_fd = create_ea_header(eaname, ea);
             if (ea->ea_fd == -1) {
-                ret = -1;
+                /* ENOENT: no .AppleDouble directory, the caller may create it */
+                ret = (errno == ENOENT) ? -2 : -1;
+                ea->ea_fd = 0;
                 goto exit;
             }
 
@@ -705,8 +709,6 @@ exit:
         ea->ea_inited = EA_INITED;
         break;
     case -1:
-        errno = EFAULT; /* force some errno distinguishable from ENOENT */
-        /* fall through */
     case -2:
         if (ea->ea_data) {
             free(ea->ea_data);
@@ -716,6 +718,8 @@ exit:
             close(ea->ea_fd);
             ea->ea_fd = -1;
         }
+        /* force some errno distinguishable from ENOENT for other errors */
+        errno = (ret == -2) ? ENOENT : EFAULT;
         break;
     }
 

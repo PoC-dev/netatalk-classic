@@ -229,16 +229,22 @@ static void print_flags(char *path, afpvol_t *vol, const struct stat *st)
 
     ad_init(&ad, vol->volinfo.v_adouble, vol->volinfo.v_ad_options);
 
-    if ( ad_metadata(path, adflags, &ad) < 0 )
+    if ( ad_metadata(path, adflags, &ad) < 0 ) {
+        /* keep the columns aligned: "-" no AppleDouble file, "?" can't read it */
+        printf(" ----------- ------ --- ---- ----  %10s ", errno == ENOENT ? "-" : "?");
         return;
+    }
 
     FinderInfo = ad_entry(&ad, ADEID_FINDERI);
 
     memcpy(&FinderFlags, FinderInfo + 8, 2);
     FinderFlags = ntohs(FinderFlags);
 
-    memcpy(type, FinderInfo, 4);
-    memcpy(creator, FinderInfo + 4, 4);
+    /* folders have no type and creator, but the window's position there */
+    if (!(adflags & ADFLAGS_DIR)) {
+        memcpy(type, FinderInfo, 4);
+        memcpy(creator, FinderInfo + 4, 4);
+    }
 
     ad_getattr(&ad, &AFPattributes);
     AFPattributes = ntohs(AFPattributes);
@@ -356,14 +362,14 @@ static void print_flags(char *path, afpvol_t *vol, const struct stat *st)
 
     /* Type & Creator */
     for(i=0; i<4; i++) {
-        if (isalnum(type[i]))
+        if (isgraph((unsigned char)type[i]))
             putchar(type[i]);
         else
             putchar('-');
     }
     putchar(' '); 
     for(i=0; i<4; i++) {
-        if (isalnum(creator[i]))
+        if (isgraph((unsigned char)creator[i]))
             putchar(creator[i]);
         else
             putchar('-');
@@ -375,7 +381,7 @@ static void print_flags(char *path, afpvol_t *vol, const struct stat *st)
     if (cnid)
         printf(" %10u ", ntohl(cnid));
     else
-        printf(" !ADVOL_CACHE ");
+        printf(" %10s ", "-");   /* no CNID stored in the AppleDouble file */
 
     ad_close_metadata(&ad);
 }

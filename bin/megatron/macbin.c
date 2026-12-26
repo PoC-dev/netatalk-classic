@@ -50,6 +50,7 @@ static struct bin_file_data {
     u_int32_t		forklen[ NUMFORKS ];
     char		path[ MAXPATHLEN + 1];
     int			filed;
+    u_int32_t		pos;	/* bytes of fork data and padding so far */
     u_short		headercrc;
     time_t              gmtoff; /* to convert from/to localtime */
 } 		bin;
@@ -76,6 +77,7 @@ int bin_open(char *binfile, int flags, struct FHeader *fh, int options)
 
     /* call localtime so that we get the timezone offset */
     bin.gmtoff = 0;
+    bin.pos = 0;
 #ifndef NO_STRUCT_TM_GMTOFF
     time(&t);
     tp = localtime(&t);
@@ -163,9 +165,9 @@ int bin_close(int keepflag)
 ssize_t bin_read( int fork, char *buffer, size_t length)
 {
     char		*buf_ptr;
+    char		pad[ HEADBUFSIZ ];
     size_t		readlen;
     ssize_t		cc = 1;
-    off_t		pos;
 
 #if DEBUG >= 3
     fprintf( stderr, "bin_read: fork is %s\n", forkname[ fork ] );
@@ -179,17 +181,13 @@ ssize_t bin_read( int fork, char *buffer, size_t length)
 
     if ( bin.forklen[ fork ] == 0 ) {
 	if ( fork == DATA ) {
-	    pos = lseek( bin.filed, 0, SEEK_CUR );
-#if DEBUG
-	    fprintf( stderr, "current position is %ld\n", pos );
-#endif /* DEBUG */
-	    pos %= HEADBUFSIZ;
-	    if (pos != 0) {
-	      pos = lseek( bin.filed, HEADBUFSIZ - pos, SEEK_CUR );
+	    /* skip the padding; read it, input may be a pipe */
+	    while (( bin.pos % HEADBUFSIZ ) != 0 ) {
+		cc = read( bin.filed, pad, HEADBUFSIZ - bin.pos % HEADBUFSIZ );
+		if ( cc <= 0 )	/* padding missing at the end of the file */
+		    break;
+		bin.pos += cc;
 	    }
-#if DEBUG
-	    fprintf( stderr, "current position is %ld\n", pos );
-#endif /* DEBUG */
 	}
 	return( 0 );
     }
@@ -217,6 +215,7 @@ ssize_t bin_read( int fork, char *buffer, size_t length)
     if ( cc >= 0 ) {
 	cc = buf_ptr - buffer;
 	bin.forklen[ fork ] -= cc;
+	bin.pos += cc;
     }
 
 #if DEBUG >= 3
@@ -234,10 +233,8 @@ ssize_t bin_write(int fork, char *buffer, size_t length)
     char		*buf_ptr;
     ssize_t		writelen;
     ssize_t		cc = 0;
-    off_t		pos;
-    u_char		padchar = 0x7f;
-		/* Not sure why, but it seems this must be 0x7f to match
-		   other converters, not 0. (RLB) */
+    ssize_t		padlen;
+    char		pad[ HEADBUFSIZ ];
 
 #if DEBUG >= 3
     fprintf( stderr, "bin_write: fork is %s\n", forkname[ fork ] );
@@ -272,27 +269,26 @@ ssize_t bin_write(int fork, char *buffer, size_t length)
     }
 
     bin.forklen[fork] -= length;
+    bin.pos += length;
 
 /*
  * add the padding at end of data and resource forks
  */
 
     if ( bin.forklen[ fork ] == 0 ) {
-	pos = lseek( bin.filed, 0, SEEK_CUR );
-#if DEBUG
-	fprintf( stderr, "current position is %ld\n", pos );
-#endif /* DEBUG */
-	pos %= HEADBUFSIZ;
-	if (pos != 0) { /* pad only if we need to */
-	  pos = lseek( bin.filed, HEADBUFSIZ - pos - 1, SEEK_CUR );
-	  if ( write( bin.filed, &padchar, 1 ) != 1 ) {
+	if (( bin.pos % HEADBUFSIZ ) != 0 ) { /* pad only if we need to */
+	  padlen = HEADBUFSIZ - bin.pos % HEADBUFSIZ;
+	  memset( pad, 0, sizeof( pad ));
+	  /* Not sure why, but it seems the last byte must be 0x7f to match
+	     other converters, not 0. (RLB) */
+	  pad[ padlen - 1 ] = 0x7f;
+	  /* no lseek(), output may be a pipe */
+	  if ( write( bin.filed, pad, padlen ) != padlen ) {
 	    perror( "Couldn't write to macbinary file:" );
 	    return( -1 );
 	  }
+	  bin.pos += padlen;
 	}
-#if DEBUG
-	  fprintf( stderr, "current position is %ld\n", pos );
-#endif /* DEBUG */
     }
 
 #if DEBUG
