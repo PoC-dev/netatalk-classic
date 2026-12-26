@@ -68,7 +68,7 @@ static char pname[MAXPATHLEN] = "../";
 /*
   Taken from afpd/desktop.c
 */
-static char *utompath(char *upath)
+static char *utompath(char *upath, charset_t to)
 {
 	static char mpath[MAXPATHLEN + 2];	/* for convert_charset dest_len parameter +2 */
 	char *m, *u;
@@ -94,7 +94,7 @@ static char *utompath(char *upath)
 	/* convert charsets */
 	if ((size_t) -1 ==
 	    (outlen =
-	     convert_charset(myvolinfo->v_volcharset, CH_UTF8_MAC,
+	     convert_charset(myvolinfo->v_volcharset, to,
 			     myvolinfo->v_maccharset, u, outlen, mpath,
 			     MAXPATHLEN, &flags))) {
 		dbd_log(LOGSTD, "Conversion from %s to %s for %s failed.",
@@ -169,7 +169,7 @@ static int check_name_encoding(char *uname)
 {
 	char *roundtripped;
 
-	roundtripped = mtoupath(utompath(uname));
+	roundtripped = mtoupath(utompath(uname, CH_UTF8_MAC));
 	if (!roundtripped) {
 		dbd_log(LOGSTD, "Error checking encoding for '%s/%s'",
 			cwdbuf, uname);
@@ -262,8 +262,9 @@ static int check_adfile(const char *fname, const struct stat *st)
 			return -1;
 		}
 
-		/* Set name in ad-file */
-		ad_setname(&ad, utompath((char *) fname));
+		/* Set name in ad-file, like afpd in the Mac's charset */
+		ad_setname(&ad, utompath((char *) fname,
+					 myvolinfo->v_maccharset));
 		ad_flush(&ad);
 		ad_close_metadata(&ad);
 
@@ -460,7 +461,8 @@ static int check_addir(int volroot)
 		}
 
 		/* Get basename of cwd from cwdbuf */
-		mname = utompath(strrchr(cwdbuf, '/') + 1);
+		mname = utompath(strrchr(cwdbuf, '/') + 1,
+				 myvolinfo->v_maccharset);
 
 		/* Update name in ad file */
 		ad_setname(&ad, mname);

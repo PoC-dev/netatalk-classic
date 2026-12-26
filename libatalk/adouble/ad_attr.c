@@ -74,8 +74,8 @@ int ad_setattr(const struct adouble *ad, const u_int16_t attribute)
 	   for dirs with SetFile -a M <dir> ) disable all flags not defined for dirs. */
 	if (ad->ad_adflags & ADFLAGS_DIR)
 		attr &=
-		    ~(ATTRBIT_MULTIUSER | ATTRBIT_NOWRITE |
-		      ATTRBIT_NOCOPY);
+		    ~htons(ATTRBIT_MULTIUSER | ATTRBIT_NOWRITE |
+			   ATTRBIT_NOCOPY);
 
 	if (ad->ad_version == AD_VERSION1) {
 		if (ad_getentryoff(ad, ADEID_FILEI)) {
