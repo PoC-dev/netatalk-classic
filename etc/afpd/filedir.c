@@ -321,9 +321,19 @@ static int moveandrename(const struct vol *vol,
 		}
 	}
 
-	if (NULL ==
-	    (upath =
-	     mtoupath(vol, newname, curdir->d_did))) {
+	if (strcmp(oldname, newname) == 0) {
+		/*
+		 * Moved, not renamed: keep the unix name. The client may only
+		 * know a mangled name ("long na#1F.txt"), which mtoupath() can't
+		 * translate in the destination directory; the long name would
+		 * be lost.
+		 */
+		if (isdir && (upath = strrchr(oldunixname, '/')) != NULL)
+			upath++;
+		else
+			upath = oldunixname;
+	} else if (NULL ==
+		   (upath = mtoupath(vol, newname, curdir->d_did))) {
 		rc = AFPERR_PARAM;
 		goto exit;
 	}

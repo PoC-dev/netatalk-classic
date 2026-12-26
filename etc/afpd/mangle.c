@@ -50,7 +50,6 @@ char *demangle(const struct vol *vol, char *mfilename, cnid_t did)
 	u_int32_t id, file_id;
 	static char buffer[12 + MAXPATHLEN + 1];
 	int len = 12 + MAXPATHLEN + 1;
-	struct dir *dir;
 
 	id = file_id = 0;
 
@@ -74,28 +73,21 @@ char *demangle(const struct vol *vol, char *mfilename, cnid_t did)
 
 	file_id = id = htonl(id);
 
-	/* is it a dir?, there's a conflict with pre OSX 'trash #2'  */
-	if ((dir = dirlookup(vol, id))) {
-		if (dir->d_pdid != did) {
-			/* not in the same folder, there's a race with outdate cache
-			 * but we have to live with it, hopefully client will recover
-			 */
-			return mfilename;
-		}
-		/* it's not from cname so mfilename and dir must be the same */
-		if (strcmp(cfrombstr(dir->d_m_name), mfilename) == 0) {
-			return cfrombstr(dir->d_u_name);
-		}
-	} else if (NULL !=
-		   (u_name = cnid_resolve(vol->v_cdb, &id, buffer, len))) {
-		if (id != did) {
-			return mfilename;
-		}
-		/* convert back to mac name and check it's the same */
-		t = utompath(vol, u_name, file_id);
-		if (!strcmp(t, mfilename)) {
-			return u_name;
-		}
+	/*
+	 * Ask the CNID database for files and directories alike.  Do not use
+	 * dirlookup() here: it drops outdated entries from the dircache, and
+	 * right after a move that is the current directory. Our callers then
+	 * crashed on curdir == NULL.
+	 */
+	if ((u_name = cnid_resolve(vol->v_cdb, &id, buffer, len)) == NULL
+	    || id != did) {
+		return mfilename;
+	}
+
+	/* convert back to mac name and check it's the same */
+	t = utompath(vol, u_name, file_id);
+	if (t != NULL && !strcmp(t, mfilename)) {
+		return u_name;
 	}
 
 	return mfilename;
