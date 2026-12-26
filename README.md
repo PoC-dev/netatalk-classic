@@ -55,6 +55,20 @@ To debug afpd, give it a more verbose level and run it in the foreground:
 
 If you need a persistent debug log instead, use a file: `-setuplog "default log_debug /var/log/afpd-debug.log"`. The file is created owned by root and is not rotated automatically (use logrotate's `copytruncate`). A file avoids the rate limits of journald and rsyslog, which can silently drop debug-level floods.
 
+## Running the tests
+
+`make check` tests afpd's AFP commands against Apple's specification, sends damaged requests, and tries out `ad`, `dbd`, `cnid_metad` and `megatron`. It needs no Mac, no root and no running daemons; everything happens in temporary directories. Without `fakeroot` and `setfattr` (Debian package `attr`), some tests are skipped. The Debian package build runs the tests, too.
+
+To find memory errors, build in a separate copy of the source with gcc's checkers:
+
+```
+export ASAN_OPTIONS=detect_leaks=0:verify_asan_link_order=0
+./bootstrap && ./configure CFLAGS="-g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer"
+make && make check
+```
+
+Results are in `test/*.log`. To run some of the AFP tests only, give a part of the name: `cd test; ./test_afp catsearch`. `AFPTEST_SEED` and `AFPTEST_ROUNDS` change the damaged requests of the tests `garbage` and `damaged`.
+
 ---
 
 poc@pocnet.net, 2026-12-26

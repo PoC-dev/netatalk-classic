@@ -23,9 +23,6 @@ override_dh_auto_configure:
 		--with-cracklib=/var/cache/cracklib/cracklib_dict \
 		--without-ssl-dir
 
-# there is no test suite (the old afpd test harness needed AFP over TCP)
-override_dh_auto_test:
-
 override_dh_auto_install:
 	dh_auto_install --destdir=$(D)
 	# /etc/default/netatalk is the configuration file read by the initscript

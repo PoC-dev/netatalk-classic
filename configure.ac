@@ -509,6 +509,7 @@ AC_OUTPUT([Makefile
 	src/cnid_dbd/Makefile
 	src/macipgw/Makefile
 	src/uams/Makefile
+	test/Makefile
 	src/papd/Makefile
 	src/psf/Makefile
 	include/Makefile

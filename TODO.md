@@ -118,8 +118,8 @@
   `-setpassword`, change the password once from the Mac, check `chage -l`,
   restore `/etc/shadow`.
 
-- **File exchange test.** An application that saves safely, such as most word
-  processors, writes a temporary file and then asks the server to swap the two
+- **File exchange test.** `make check` covers the server's side; missing is a
+  real application. One that saves safely writes a temporary file and then asks the server to swap the two
   files' contents. The test checks that the document keeps its content, type
   and creator, and that no temporary file stays behind in the folder. Can't be
   done unless we possess an application which is known to do this exchange.
@@ -167,8 +167,21 @@
   - Without plocate, or on error: normal walk.
   - Small gain for the normal walk: compare the name before calling stat.
 
+## Tests
+
+- **Search criteria on a real Mac.** FPCatSearch now checks all criteria of the
+  specification. Search by date (created, modified), size, kind, label, and
+  combinations of them with a name, from a System 6 Mac: there Find File lists
+  the hits; the Finder of System 7 opens their windows instead.
+- **GitHub Actions:** run `make check` in a normal and in a sanitizer build, see
+  the README.
+- Not covered by `make check`: logging in and opening volumes, desktop database
+  (icons, APPL), the ASP/ATP layer, atalkd, papd. Creating the special folders
+  as the volume's owner needs real root.
+- Byte order mistakes: `sparse` could find them at compile time, if the types
+  in network byte order were marked.
+
 ## Optional things
 
 - A native systemd unit (only the SysV script is shipped now);
-  the stale `test/` suite (references removed files, skipped in the build);
   a README note on the CUPS removal and the Debian packaging.

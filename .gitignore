@@ -30,3 +30,8 @@ autoscan.log
 test-driver
 CLAUDE.md
 JOURNAL.md
+/test/*.log
+/test/*.trs
+/test/test_afp
+/test/t_ad
+/test/t_cnid_metad

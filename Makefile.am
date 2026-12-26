@@ -1,6 +1,6 @@
 # Makefile.am for top level of netatalk package
 
-SUBDIRS = libatalk bin config src man contrib distrib include sys doc macros
+SUBDIRS = libatalk bin config src test man contrib distrib include sys doc macros
 
 EXTRA_DIST = COPYRIGHT COPYING README.md VERSION bootstrap
 
