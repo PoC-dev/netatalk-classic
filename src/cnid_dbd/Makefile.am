@@ -1,4 +1,4 @@
-# Makefile.am for etc/cnid_dbd/
+# Makefile.am for src/cnid_dbd/
 
 if BUILD_DBD_DAEMON
 sbin_PROGRAMS = cnid_dbd cnid_metad

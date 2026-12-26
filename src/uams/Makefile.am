@@ -1,4 +1,4 @@
-# Makefile.am for etc/uams/
+# Makefile.am for src/uams/
 
 #
 # conditionally build some modules

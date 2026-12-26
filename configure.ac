@@ -506,14 +506,14 @@ AC_OUTPUT([Makefile
 	distrib/initscripts/Makefile
 	distrib/m4/Makefile
 	doc/Makefile
-	etc/Makefile
-	etc/afpd/Makefile
-	etc/atalkd/Makefile
-	etc/cnid_dbd/Makefile
-	etc/macipgw/Makefile
-	etc/uams/Makefile
-	etc/papd/Makefile
-	etc/psf/Makefile
+	src/Makefile
+	src/afpd/Makefile
+	src/atalkd/Makefile
+	src/cnid_dbd/Makefile
+	src/macipgw/Makefile
+	src/uams/Makefile
+	src/papd/Makefile
+	src/psf/Makefile
 	include/Makefile
 	include/atalk/Makefile
 	libatalk/Makefile

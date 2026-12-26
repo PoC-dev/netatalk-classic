@@ -4,7 +4,7 @@ stamp-h
 stamp-h1
 stamp-h.in
 confdefs.h
-config.*
+/config.*
 configure
 configure.lineno
 configure.scan
@@ -26,7 +26,6 @@ autoscan.log
 *.tar.gz
 *.diff.gz
 *~
-.gitignore
 *.o
 test-driver
 CLAUDE.md

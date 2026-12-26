@@ -1,4 +1,4 @@
-# Makefile.am for etc/atalkd/
+# Makefile.am for src/atalkd/
 
 pkgconfdir = @PKGCONFDIR@
 

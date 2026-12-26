@@ -1,4 +1,4 @@
-# Makefile.am for etc/afpd/
+# Makefile.am for src/afpd/
 
 pkgconfdir = @PKGCONFDIR@
 

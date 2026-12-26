@@ -10,7 +10,7 @@ backends and pass each call on through the function pointers in struct
 _cnid_db. The backends are in subdirectories:
 
 dbd     Database daemon, the default. afpd talks to cnid_metad and cnid_dbd,
-        which keep the CNIDs in a Berkeley DB (see etc/cnid_dbd/README).
+        which keep the CNIDs in a Berkeley DB (see src/cnid_dbd/README).
 last    IDs are only valid for the current session, for example for CD-ROMs.
 
 configure options:

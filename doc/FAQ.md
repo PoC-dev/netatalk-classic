@@ -51,7 +51,7 @@ line. Remove the option again afterwards, because `log_debug` is very chatty.
 ## Logging in from a System 7 Mac says "an AppleTalk system error occurred"
 
 Fixed in this fork (afpd answered every command after login with an error;
-the missing case was restored in `etc/afpd/auth.c`). If you see it with an
+the missing case was restored in `src/afpd/auth.c`). If you see it with an
 older build, upgrade.
 
 ## What does the modification time of an `.AppleDouble/<file>` mean?

@@ -23,7 +23,7 @@
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
 #endif				/* MIN */
 
-/*XXX in etc/papd/file.h */
+/*XXX in src/papd/file.h */
 struct papfile;
 extern UAM_MODULE_EXPORT void append(struct papfile *, const char *, int);
 

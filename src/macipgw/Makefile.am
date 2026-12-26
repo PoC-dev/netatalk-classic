@@ -1,4 +1,4 @@
-# Makefile.am for etc/macipgw/
+# Makefile.am for src/macipgw/
 
 pkgconfdir = @PKGCONFDIR@
 

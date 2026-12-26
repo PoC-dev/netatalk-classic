@@ -1,4 +1,4 @@
-# Makefile.am for etc/papd/
+# Makefile.am for src/papd/
 
 pkgconfdir = @PKGCONFDIR@
 

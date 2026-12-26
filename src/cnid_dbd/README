@@ -55,7 +55,7 @@ cnid_dbd is part of the CNID framework whereby various CNID backends
 can be selected for afpd as a runtime option for a given volume.
 By default only last and dbd backend are built and dbd is the default.
 
-There are two executeables that will be built in etc/cnid_dbd and
+There are two executeables that will be built in src/cnid_dbd and
 installed into the systems binaries directories of netatalk
 (e.g. /usr/local/netatalk/sbin or whatever you specify with --sbindir
 to configure): cnid_metad and cnid_dbd. cnid_metad should run all the
@@ -81,7 +81,7 @@ filenames for the usock_file parameter.
 - There is no protection against a malicious user connecting to the
 cnid_dbd socket and changing the database.
 
-Please feel free to grep the source in etc/cnid_dbd and the file
+Please feel free to grep the source in src/cnid_dbd and the file
 libatalk/cnid/dbd/cnid_dbd.c for the string TODO, which indicates
 comments that adress other, less important points.
 

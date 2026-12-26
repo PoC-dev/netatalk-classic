@@ -1,4 +1,4 @@
-# Makefile.am for etc/psf/
+# Makefile.am for src/psf/
 
 libexec_PROGRAMS = psf psa
 libexec_SCRIPTS = etc2ps.sh

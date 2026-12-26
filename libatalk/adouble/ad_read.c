@@ -68,7 +68,7 @@ ssize_t ad_read(struct adouble *ad, const u_int32_t eid, off_t off,
 		off_t r_off;
 
 		if (ad_reso_fileno(ad) == -1) {
-			/* resource fork is not open ( cf etc/afp/fork.c) */
+			/* resource fork is not open ( cf src/afpd/fork.c) */
 			return 0;
 		}
 		r_off = ad_getentryoff(ad, eid) + off;
