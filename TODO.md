@@ -1,5 +1,14 @@
 # TODO
 
+- Rework README, look at old/outdated docs.
+
+- Better integrate `macipgw` into the tree
+  - move out rc.d contents to the appropriate directories of the main tree
+    - Integrate into the main startup script
+  - Integrate into the main build process
+  - Have a look at pf.conf: Cryptic syntax, no comments, the README leaves no clues.
+  - Create proper manpages.
+
 - **GitHub Actions workflow.** Build the `.deb` in a `debian:trixie` container
   (install build-deps, `dpkg-buildpackage -us -uc -b`), upload it as an
   artifact, and attach it to a Release on tag pushes. Optionally a matrix of
@@ -109,6 +118,8 @@
   how a real LaserWriter handles it. A more failsafe rule might match the
   driver's exact preamble, or only switch while nothing has been passed to lpr
   yet.
+
+- **Check integration with Samba**: Common `.AppleDouble` handling, file locking.
 
 ## Optional things
 
