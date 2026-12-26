@@ -1,3 +1,3 @@
-# Makefile.am for INSTALL/
+# Makefile.am for doc/
 
-EXTRA_DIST = DEVELOPER README.AppleTalk
+EXTRA_DIST = CONTRIBUTORS DEVELOPER FAQ.md NEWS README.AppleTalk.md

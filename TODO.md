@@ -78,6 +78,22 @@
   to be separated from the protocol logic; check licensing of reuse between
   the two projects.
 
+- **DDP in userland.** Newer Linux kernels have no AppleTalk any more. Decided:
+  option 3 of <https://github.com/Netatalk/netatalk/issues/3116>: `atalkd`
+  takes over DDP and AARP, as it knows interfaces and routes already. Other
+  programs get their DDP sockets from it through a Unix domain socket, behind
+  the existing `netddp_*` functions in `libatalk`; the kernel stays available
+  as an alternative. The issue lists eleven steps, starting with one EtherTalk
+  Phase 2 interface without routing.
+  - Reference for the protocol logic: the old BSD kernel sources, removed from
+    the tree but in the history (`git show 371077f2:sys/netatalk/aarp.c` etc.).
+    Current NetBSD has a maintained version with later fixes; the first
+    comment in the issue lists them, and the checks still missing there.
+  - A working example with pcap, by an author who offers help in the issue:
+    <https://github.com/david-schmidt/gsport/tree/main/src/atbridge> (check
+    the license before reusing code).
+  - TailTalk (Rust) is GPLv3: only for comparing behavior.
+
 - **AppleTalk "inetd".** A daemon that listens on AppleTalk (ADSP + NBP
   registration) and starts programs on connect, configured by an
   `inetd.conf`-like file. Use case: telnet over AppleTalk from the Mac's
@@ -118,6 +134,20 @@
   how a real LaserWriter handles it. A more failsafe rule might match the
   driver's exact preamble, or only switch while nothing has been passed to lpr
   yet.
+
+- **Netbooting an Apple IIgs: does it still work?** `a2boot` delivers the boot
+  blocks, the rest comes from a volume with `prodos`. Needs the boot files in
+  `/etc/netatalk/a2boot/` (see `a2boot(8)`) and `A2BOOT_RUN=yes`. Hints, also
+  for exploring the IIgs in general, from
+  <https://github.com/Netatalk/netatalk/issues/2208> (open; a ROM 01 IIgs
+  behind an AsanteTalk bridge, no packet of the IIgs reaches Ethernet):
+  - Check with `nbplkup` that the three a2boot names are registered.
+  - The bridge may only know LocalTalk devices that were on when it started.
+  - `atalkd.conf` with the bare interface name (no `-router`, no zones) is
+    said to have worked for others.
+  - Upstream's fix for AsanteTalk bridges
+    (<https://github.com/Netatalk/netatalk/pull/680>) is already in our
+    `atalkd`, ported with `b96259dc`.
 
 - **Check integration with Samba**: Common `.AppleDouble` handling, file locking.
 
