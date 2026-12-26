@@ -62,18 +62,14 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdarg.h>
-#include <limits.h>
 #include <signal.h>
 #include <string.h>
 #include <errno.h>
 
 #include <atalk/logger.h>
-#include <atalk/cnid_dbd_private.h>
 #include <atalk/volinfo.h>
-#include <atalk/util.h>
 
 #include "cmd_dbd.h"
-#include "dbd.h"
 #include "dbif.h"
 #include "db_param.h"
 
@@ -358,7 +354,7 @@ int main(int argc, char **argv)
 
 	/* Check or create dbpath */
 	int dbdirfd = open(dbpath, O_RDONLY);
-	if (dbdirfd == -1 && errno == ENOENT) {
+	if (dbdirfd == -1) {
 		if (errno == ENOENT) {
 			if ((mkdir(dbpath, 0755)) != 0) {
 				dbd_log(LOGSTD,

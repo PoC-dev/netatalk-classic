@@ -5,7 +5,6 @@
 #ifndef UAM_H
 #define UAM_H 1
 
-#include <sys/cdefs.h>
 #include <pwd.h>
 #include <stdarg.h>
 
@@ -78,6 +77,5 @@ extern UAM_MODULE_EXPORT int uam_checkuser (const struct passwd *);
 extern UAM_MODULE_EXPORT int uam_afp_read (void *, char *, size_t *,
 			     int (*)(void *, void *, const int));
 extern UAM_MODULE_EXPORT int uam_afpserver_option (void *, const int, void *, size_t *);
-
 
 #endif

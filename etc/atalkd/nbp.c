@@ -14,7 +14,6 @@
 #include <sys/types.h>
 #include <sys/param.h>
 #include <sys/socket.h>
-#include <sys/ioctl.h>
 #include <net/if.h>
 #include <netatalk/at.h>
 #include <atalk/ddp.h>

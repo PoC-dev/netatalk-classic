@@ -14,7 +14,6 @@
 #include <atalk/logger.h>
 #include <sys/types.h>
 #include <sys/param.h>
-#include <sys/time.h>
 #include <netatalk/at.h>
 #include <atalk/atp.h>
 

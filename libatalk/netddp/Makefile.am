@@ -2,4 +2,4 @@
 
 noinst_LTLIBRARIES = libnetddp.la
 
-libnetddp_la_SOURCES = netddp_open.c netddp_sendto.c netddp_recvfrom.c
+libnetddp_la_SOURCES = netddp_open.c

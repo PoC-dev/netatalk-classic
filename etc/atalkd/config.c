@@ -18,14 +18,12 @@
 #include <netatalk/endian.h>
 #include <atalk/paths.h>
 #include <atalk/util.h>
-#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 #include <ctype.h>
 
-#include <string.h>
 #include <fcntl.h>
 
 #include <atalk/unicode.h>

@@ -25,7 +25,6 @@
 #include <ldap.h>
 
 #include <atalk/logger.h>
-#include <atalk/afp.h>
 #include <atalk/uuid.h>
 #include <atalk/ldapconfig.h>	/* For struct ldap_pref */
 

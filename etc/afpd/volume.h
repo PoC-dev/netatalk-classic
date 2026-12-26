@@ -6,7 +6,6 @@
 #ifndef AFPD_VOLUME_H
 #define AFPD_VOLUME_H 1
 
-#include <sys/cdefs.h>
 #include <sys/types.h>
 #include <netatalk/endian.h>
 
@@ -20,9 +19,7 @@ extern int              ustatfs_getvolspace (const struct vol *,
             VolSpace *, VolSpace *,
             u_int32_t *);
 extern void             setvoltime (AFPObj *, struct vol *);
-extern int              pollvoltime (AFPObj *);
 extern void             load_volumes (AFPObj *obj);
-extern const struct vol *getvolumes(void);
 extern void             unload_volumes_and_extmap(void);
 
 /* FP functions */

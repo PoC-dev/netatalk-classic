@@ -199,9 +199,6 @@ dnl Check for CNID database backends
 bdb_required=no
 AC_NETATALK_CNID([bdb_required=yes],[bdb_required=no])
 
-dnl Check for quota support
-AC_CHECK_QUOTA
-
 dnl Check for PAM libs
 netatalk_cv_use_pam=no
 AC_PATH_PAM([
@@ -224,7 +221,7 @@ if test "x$netatalk_cv_use_shadowpw" != "xno"; then
 	netatalk_cv_use_shadowpw=yes
 	AC_DEFINE(SHADOWPW, 1, [Define if shadow passwords should be used])
     else 
-      if test "x$shadowpw" = "xyes"; then
+      if test "x$netatalk_cv_use_shadowpw" = "xyes"; then
         AC_MSG_ERROR([shadow support not available])
       else
        	netatalk_cv_use_shadowpw=no
@@ -419,32 +416,6 @@ if test x"$this_os" = "xnetbsd"; then
 	AC_DEFINE(OPEN_NOFOLLOW_ERRNO, EFTYPE, errno returned by open with O_NOFOLLOW)
 
 	need_dash_r=yes 
-fi
-
-dnl ------ Check for sendfile() --------
-netatalk_cv_search_sendfile=yes
-AC_ARG_ENABLE(sendfile,
-    [  --disable-sendfile       disable sendfile syscall],
-    [if test x"$enableval" = x"no"; then
-            netatalk_cv_search_sendfile=no
-        fi]
-)
-
-if test x"$netatalk_cv_search_sendfile" = x"yes"; then
-   case "$host_os" in
-   *linux*)
-        AC_DEFINE(SENDFILE_FLAVOR_LINUX,1,[Whether linux sendfile() API is available])
-        AC_CHECK_FUNC([sendfile], [netatalk_cv_HAVE_SENDFILE=yes])
-        ;;
-
-    *)
-        ;;
-
-    esac
-
-    if test x"$netatalk_cv_HAVE_SENDFILE" = x"yes"; then
-        AC_DEFINE(WITH_SENDFILE,1,[Whether sendfile() should be used])
-    fi
 fi
 
 dnl -- look for openssl, if found enables DHX UAM and Randnum UAM
@@ -674,14 +645,8 @@ AM_CONDITIONAL(USE_RANDNUM, test x$neta_cv_have_openssl = xyes)
 AM_CONDITIONAL(USE_PAM_SO, test x$use_pam_so = xyes)
 AM_CONDITIONAL(USE_PAM, test x$netatalk_cv_install_pam = xyes)
 AM_CONDITIONAL(BUILD_PAM, test x$compile_pam = xyes)
-AM_CONDITIONAL(DEFAULT_HOOK, test x$neta_cv_have_libgcrypt != xyes && test x$neta_cv_have_openssl != xyes)
 AM_CONDITIONAL(USE_NETBSD, test x$sysv_style = xnetbsd)
-AM_CONDITIONAL(USE_REDHAT_SYSV, test x$sysv_style = xredhat-sysv)
-AM_CONDITIONAL(USE_SUSE_SYSV, test x$sysv_style = xsuse-sysv)
-AM_CONDITIONAL(USE_SHADOWPW, test x$shadowpw = xyes)
-AM_CONDITIONAL(USE_GENTOO, test x$sysv_style = xgentoo)
-AM_CONDITIONAL(USE_DEBIAN, test x$sysv_style = xdebian)
-AM_CONDITIONAL(USE_SYSTEMD, test x$sysv_style = xsystemd || test x$sysv_style = xredhat-systemd || test x$sysv_style = xsuse-systemd)
+AM_CONDITIONAL(USE_SYSTEMD, test x$sysv_style = xsystemd)
 AM_CONDITIONAL(USE_UNDEF, test x$sysv_style = x)
 AM_CONDITIONAL(USE_BDB, test x$bdb_required = xyes)
 

@@ -5,7 +5,6 @@
 #ifndef PAPD_PRINTCAP_H
 #define PAPD_PRINTCAP_H 1
 
-#include <sys/cdefs.h>
 
 int getprent ( register char *, register char *, register int );
 int pnchktc ( char * );

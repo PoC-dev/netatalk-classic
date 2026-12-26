@@ -14,7 +14,6 @@
 #include <fcntl.h>
 #endif				/* HAVE_FCNTL_H */
 #include <unistd.h>
-#include <ctype.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/param.h>
@@ -24,36 +23,6 @@
 #include <atalk/util.h>
 
 #if AD_VERSION == AD_VERSION2
-#if 0
-/* translate characters */
-static void xlate(char *name, int flags)
-{
-	static const char hexdig[] = "0123456789abcdef";
-	char upath[MAXPATHLEN + 1];
-	char *m, *u;
-	int doit = 0;
-
-	m = name;
-	u = upath;
-	while (*m != '\0') {
-		if (isascii(*m) && !isprint(*m)) {
-			doit = 1;
-			*u++ = ':';
-			*u++ = hexdig[(*m & 0xf0) >> 4];
-			*u++ = hexdig[*m & 0x0f];
-		} else
-			*u++ = *m;
-		m++;
-	}
-
-	if (doit) {
-		*u = '\0';
-		rename(name, upath);
-		if ((flags & ADFLAGS_DIR) == 0)
-			rename(ad_path(name, flags), ad_path(upath, flags));	/* rename rfork */
-	}
-}
-#endif
 
 #define MAXDESCEND 0xFFFF
 /* recursively descend subdirectories. 

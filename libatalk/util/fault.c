@@ -22,9 +22,7 @@
 
 #include <sys/types.h>
 #include <unistd.h>
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <signal.h>
 #ifdef HAVE_BACKTRACE_SYMBOLS
 #include <execinfo.h>
@@ -56,13 +54,6 @@ static void (*CatchSignal(int signum, void(*handler)(int)))(int) {
 	ZERO_STRUCT(act);
 
 	act.sa_handler = handler;
-#if 0
-	/*
-	 * We *want* SIGALRM to interrupt a system call.
-	 */
-	if (signum != SIGALRM)
-		act.sa_flags = SA_RESTART;
-#endif
 	sigemptyset(&act.sa_mask);
 	sigaddset(&act.sa_mask, signum);
 	sigaction(signum, &act, &oldact);

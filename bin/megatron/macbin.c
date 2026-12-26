@@ -5,7 +5,6 @@
 #include "config.h"
 
 #include <sys/types.h>
-#include <sys/uio.h>
 #include <sys/time.h>
 #include <sys/param.h>
 #ifdef HAVE_FCNTL_H
@@ -13,8 +12,6 @@
 #endif /* HAVE_FCNTL_H */
 #include <unistd.h>
 #include <string.h>
-#include <strings.h>
-#include <ctype.h>
 #include <stdio.h>
 #include <time.h>
 

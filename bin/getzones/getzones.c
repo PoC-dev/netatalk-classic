@@ -8,7 +8,6 @@
 #include <sys/socket.h>
 #include <sys/param.h>
 #include <sys/uio.h>
-#include <sys/time.h>
 #include <unistd.h>
 #ifdef HAVE_NETDB_H
 #include <netdb.h>

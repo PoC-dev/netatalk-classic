@@ -407,25 +407,6 @@ The config is case\-ignoring
 .RE
 .\}
 .RE
-.PP
-\-unsetuplog "\fI<logtype> [<filename>]\fR"
-.RS 4
-Note that for
-\fBunsetuplog\fR
-specifying any string as filename is sufficient for the config parser to distinguish between requests to disable syslog logging or file\-logging\&.
-.PP
-\fBExample.\ \&Disable afpd logging set at build-time from configure\fR
-.sp
-.if n \{\
-.RS 4
-.\}
-.nf
-\- \-unsetuplog "default \-"
-.fi
-.if n \{\
-.RE
-.\}
-.RE
 .SH "DEBUG OPTIONS"
 .PP
 These options are useful for debugging only\&.
@@ -433,11 +414,6 @@ These options are useful for debugging only\&.
 \-tickleval \fI[number]\fR
 .RS 4
 Sets the tickle timeout interval (in seconds)\&. Defaults to 30\&. A value of 0 disables the session timer, so idle or vanished clients are never timed out\&.
-.RE
-.PP
-\-timeout \fI[number]\fR
-.RS 4
-Specify the number of tickles to send before timing out a connection\&. The default is 4, therefore a connection will timeout after 2 minutes\&.
 .RE
 .SH "EXAMPLES"
 .PP

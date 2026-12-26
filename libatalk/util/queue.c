@@ -65,23 +65,6 @@ qnode_t *enqueue(q_t * q, void *data)
 	return node;
 }
 
-/* Insert at head */
-qnode_t *prequeue(q_t * q, void *data)
-{
-	qnode_t *node;
-
-	if ((node = alloc_init_node(data)) == NULL)
-		return NULL;
-
-	/* insert at head */
-	q->next->prev = node;
-	node->next = q->next;
-	node->prev = q;
-	q->next = node;
-
-	return node;
-}
-
 /* Take from head */
 void *dequeue(q_t * q)
 {
@@ -99,15 +82,4 @@ void *dequeue(q_t * q)
 	free(node);
 
 	return data;
-}
-
-void queue_destroy(q_t * q, void (*callback)(void *))
-{
-	void *p;
-
-	while ((p = dequeue(q)) != NULL)
-		callback(p);
-
-	free(q);
-	q = NULL;
 }

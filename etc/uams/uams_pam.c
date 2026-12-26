@@ -8,11 +8,9 @@
 
 #include "config.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
-/* STDC check */
 #include <errno.h>
 #include <string.h>
 
@@ -167,10 +165,6 @@ static int login(void *obj, char *username, int ulen,
 	if (PAM_error != PAM_SUCCESS) {
 		if (PAM_error == PAM_NEW_AUTHTOK_REQD)	/* Password change required */
 			err = AFPERR_PWDEXPR;
-#ifdef PAM_AUTHTOKEN_REQD
-		else if (PAM_error == PAM_AUTHTOKEN_REQD)
-			err = AFPERR_PWDCHNG;
-#endif				/* PAM_AUTHTOKEN_REQD */
 		else
 			goto login_err;
 	}

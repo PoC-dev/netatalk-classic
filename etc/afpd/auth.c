@@ -17,9 +17,7 @@
 #include <atalk/afp.h>
 #include <atalk/compat.h>
 #include <atalk/util.h>
-#include <limits.h>
 #include <string.h>
-#include <ctype.h>
 #include <time.h>
 #include <pwd.h>
 #include <grp.h>
@@ -32,7 +30,6 @@
 #include "switch.h"
 #include "status.h"
 #include "fork.h"
-#include "extattrs.h"
 
 int afp_version = 11;
 static int afp_version_index;
@@ -552,13 +549,6 @@ int afp_login_ext(AFPObj * obj, char *ibuf, size_t ibuflen, char *rbuf,
 	default:
 		return send_reply(obj, AFPERR_PARAM);
 	}
-#if 0
-	if (len != 0) {
-		LOG(log_error, logtype_afpd,
-		    "login_ext: directory service path not null!");
-		return send_reply(obj, AFPERR_PARAM);
-	}
-#endif
 	/* CVE-2024-38441 (upstream bb359235) */
 	if (len > ibuflen) {
 		LOG(log_error, logtype_afpd,

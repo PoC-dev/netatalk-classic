@@ -20,7 +20,6 @@
 
 #include <netatalk/at.h>
 
-#include <atalk/atp.h>
 #include <atalk/asp.h>
 #include <atalk/afp.h>
 #include <atalk/util.h>

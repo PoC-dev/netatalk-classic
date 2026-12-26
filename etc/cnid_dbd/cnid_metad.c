@@ -40,7 +40,6 @@
 #include <sys/time.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
-#include <sys/uio.h>
 #include <sys/un.h>
 #define _XPG4_2 1
 #include <sys/socket.h>
@@ -78,7 +77,6 @@
 
 #include <atalk/util.h>
 #include <atalk/logger.h>
-#include <atalk/cnid_dbd_private.h>
 #include <atalk/paths.h>
 #include <atalk/volinfo.h>
 

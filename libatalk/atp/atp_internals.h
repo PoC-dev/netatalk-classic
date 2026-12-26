@@ -27,7 +27,6 @@
 #define ATP_INTERNALS_H 1
 
 #include <sys/types.h>
-#include <sys/cdefs.h>
 #include <netatalk/at.h>
 #include <netatalk/endian.h>
 #include <atalk/atp.h>

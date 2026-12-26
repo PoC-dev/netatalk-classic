@@ -26,12 +26,10 @@
 
 #include "config.h"
 #include <stdlib.h>
-#include <string.h>
 #include <errno.h>
 
 #include <netatalk/endian.h>
 #include <atalk/unicode.h>
-#include <atalk/logger.h>
 
 #include "../byteorder.h"
 #include "mac_hebrew.h"

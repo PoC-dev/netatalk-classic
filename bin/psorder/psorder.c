@@ -28,10 +28,7 @@
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/param.h>
-#include <sys/time.h>
 #include <sys/stat.h>
-#include <sys/uio.h>
-#include <sys/file.h>
 #include <ctype.h>
 #include <limits.h>
 #ifdef HAVE_FCNTL_H
@@ -152,7 +149,7 @@ static struct pspage_st
 static int
 handletok(off_t count, char *token)
 {
-    int			incdoc = 0;
+    static int		incdoc = 0;	/* kept between calls: nested documents */
     struct pspage_st	*newpage;
     char		*tmp;
 

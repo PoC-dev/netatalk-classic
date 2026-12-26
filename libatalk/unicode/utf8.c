@@ -31,7 +31,6 @@
 #include <netatalk/endian.h>
 #include <atalk/unicode.h>
 #include <atalk/logger.h>
-#include <atalk/unicode.h>
 #include "byteorder.h"
 
 /* Given a trailing UTF-8 byte, get the contribution from it to

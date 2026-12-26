@@ -12,8 +12,6 @@
 
 #include <atalk/cnid_dbd_private.h>
 
-
-int      usockfd_create  (char *, mode_t, int);
 int      tsockfd_create  (char *, char *, int);
 int      usockfd_check   (int, const sigset_t *);
 

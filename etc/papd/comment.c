@@ -9,7 +9,6 @@
 
 #include <atalk/logger.h>
 #include <sys/param.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -97,24 +96,6 @@ struct papd_comment *commatch(char *start, char *stop,
 	}
 	if (comment->c_begin) {
 		return (comment);
-	} else {
-		return (NULL);
-	}
-}
-
-char *comtoken(char *start, char *stop, char *pos, char *delim)
-{
-	if (pos < start || pos > stop) {
-		abort();
-	}
-
-	for (; pos < stop; pos++) {
-		if (index(delim, *pos)) {
-			break;
-		}
-	}
-	if (++pos < stop) {
-		return (pos);
 	} else {
 		return (NULL);
 	}

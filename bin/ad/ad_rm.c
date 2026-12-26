@@ -17,7 +17,6 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <errno.h>
-#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,13 +26,8 @@
 #include <atalk/ftw.h>
 #include <atalk/adouble.h>
 #include <atalk/vfs.h>
-#include <atalk/util.h>
-#include <atalk/unix.h>
 #include <atalk/volume.h>
 #include <atalk/volinfo.h>
-#include <atalk/bstrlib.h>
-#include <atalk/bstradd.h>
-#include <atalk/queue.h>
 
 #include "ad.h"
 
@@ -172,8 +166,11 @@ int ad_rm(int argc, char *argv[])
             } else {
                 SLOG("Error: %s", argv[i]);
             }
-            closevol(&volume);
+            rval = 1;
         }
+        closevol(&volume);
+        if (alarmed)
+            break;
     }
     return rval;
 }

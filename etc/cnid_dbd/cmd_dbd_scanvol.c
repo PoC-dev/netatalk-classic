@@ -31,7 +31,6 @@
 #include <atalk/volume.h>
 #include <atalk/ea.h>
 #include <atalk/util.h>
-#include <atalk/acl.h>
 
 #include "cmd_dbd.h"
 #include "dbif.h"
@@ -162,93 +161,6 @@ static char *mtoupath(char *mpath)
 	return (upath);
 }
 
-#if 0
-/* 
-   Check if "name" is pointing to
-   a) an object inside the current volume (return 0)
-   b) an object outside the current volume (return 1)
-   Then stats the pointed to object and if it is a dir ors ADFLAGS_DIR to *adflags
-   Return -1 on any serious error.
- */
-static int check_symlink(const char *name, int *adflags)
-{
-	int cwd;
-	ssize_t len;
-	char pathbuf[MAXPATHLEN + 1];
-	char *sep;
-	struct stat st;
-
-	if ((len = readlink(name, pathbuf, MAXPATHLEN)) == -1) {
-		dbd_log(LOGSTD, "Error reading link info for '%s/%s': %s",
-			cwdbuf, name, strerror(errno));
-		return -1;
-	}
-	pathbuf[len] = 0;
-
-	if ((stat(pathbuf, &st)) != 0) {
-		dbd_log(LOGSTD, "stat error '%s': %s", pathbuf,
-			strerror(errno));
-	}
-
-	/* Remember cwd */
-	if ((cwd = open(".", O_RDONLY)) < 0) {
-		dbd_log(LOGSTD, "error opening cwd '%s': %s", cwdbuf,
-			strerror(errno));
-		return -1;
-	}
-
-	if (S_ISDIR(st.st_mode)) {
-		*adflags |= ADFLAGS_DIR;
-	} else {		/* file */
-		/* get basename from path */
-		if ((sep = strrchr(pathbuf, '/')) == NULL)
-			/* just a file at the same level */
-			return 0;
-		sep = 0;	/* pathbuf now contains the directory */
-	}
-
-	/* fchdir() to pathbuf so we can easily get its path with getcwd() */
-	if ((chdir(pathbuf)) != 0) {
-		dbd_log(LOGSTD, "Can't chdir to '%s': %s", pathbuf,
-			strerror(errno));
-		return -1;
-	}
-
-	if ((getcwd(pathbuf, MAXPATHLEN)) == NULL) {
-		dbd_log(LOGSTD, "Can't get symlink'ed dir '%s/%s': %s",
-			cwdbuf, pathbuf, strerror(errno));
-		if ((fchdir(cwd)) != 0)
-			/* We're foobared */
-			longjmp(jmp, 1);	/* this jumps back to cmd_dbd_scanvol() */
-		return -1;
-	}
-
-	if ((fchdir(cwd)) != 0)
-		/* We're foobared */
-		longjmp(jmp, 1);	/* this jumps back to cmd_dbd_scanvol() */
-
-	/*
-	   We now have the symlink target dir as absoulte path in pathbuf
-	   and can compare it with the currents volume path
-	 */
-	int i = 0;
-	while (myvolinfo->v_path[i]) {
-		if ((pathbuf[i] == 0)
-		    || (myvolinfo->v_path[i] != pathbuf[i])) {
-			dbd_log(LOGDEBUG,
-				"extra-share symlink '%s/%s', following",
-				cwdbuf, name);
-			return 1;
-		}
-		i++;
-	}
-
-	dbd_log(LOGDEBUG, "intra-share symlink '%s/%s', not following",
-		cwdbuf, name);
-	return 0;
-}
-#endif
-
 /*
   Check for wrong encoding e.g. "." at the beginning is not CAP encoded (:2e) although volume is default !AFPVOL_USEDOTS.
   We do it by roundtripiping from volcharset to UTF8-MAC and back and then compare the result.
@@ -359,9 +271,6 @@ static int check_adfile(const char *fname, const struct stat *st)
 			dbd_log(LOGSTD,
 				"Could not chown \"%s\" (%s)", adname, strerror(errno));
 		/* FIXME: should we inherit mode too here ? */
-#if 0
-		chmod(adname, st->st_mode);
-#endif
 	} else {
 		ad_init(&ad, myvolinfo->v_adouble,
 			myvolinfo->v_ad_options);
@@ -1035,15 +944,6 @@ static int dbd_readdir(int volroot, cnid_t did)
 		case S_IFLNK:
 			dbd_log(LOGDEBUG, "Ignoring symlink %s/%s", cwdbuf,
 				ep->d_name);
-#if 0
-			ret = check_symlink(ep->d_name, &adflags);
-			if (ret == 1)
-				break;
-			if (ret == -1)
-				dbd_log(LOGSTD,
-					"Error checking symlink %s/%s",
-					cwdbuf, ep->d_name);
-#endif
 			continue;
 		default:
 			dbd_log(LOGSTD, "Bad filetype: %s/%s", cwdbuf,

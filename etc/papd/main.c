@@ -12,7 +12,6 @@
 #include <sys/param.h>
 #include <sys/time.h>
 #include <sys/uio.h>
-#include <sys/file.h>
 #include <sys/socket.h>
 #include <atalk/logger.h>
 
@@ -29,9 +28,6 @@
 #endif				/* ! WIFEXITED */
 
 #include <errno.h>
-
-/* STDC check */
-#include <string.h>
 
 #include <signal.h>
 #include <stdio.h>
@@ -179,10 +175,6 @@ int main(int ac, char **av)
 	defprinter.p_printer = "lp";
 	defprinter.p_operator = "operator";
 	defprinter.p_spool = _PATH_PAPDSPOOLDIR;
-#ifdef ABS_PRINT
-	defprinter.p_role = NULL;
-	defprinter.p_srvid = 0;
-#endif				/* ABS_PRINT */
 	defprinter.p_pagecost = 200;	/* default cost */
 	defprinter.p_pagecost_msg = NULL;
 	defprinter.p_lock = "lock";
@@ -553,25 +545,6 @@ int main(int ac, char **av)
 					break;
 				}
 
-#ifdef notdef
-				/*
-				 * Sometimes the child process will send its first READ
-				 * before the parent has sent the OPEN REPLY.  Moving this
-				 * code into the OPEN/STATUS switch fixes this problem.
-				 */
-				iov.iov_base = rbuf;
-				iov.iov_len = 8 + getstatus(pr, &rbuf[8]);
-				atpb.atp_sresiov = &iov;
-				atpb.atp_sresiovcnt = 1;
-				/*
-				 * This may error out if we lose a route, so we won't die().
-				 */
-				if (atp_sresp(pr->p_atp, &atpb) < 0) {
-					LOG(log_error, logtype_papd,
-					    "atp_sresp: %s",
-					    strerror(errno));
-				}
-#endif				/* notdef */
 			}
 		}
 	}
@@ -837,31 +810,6 @@ int rprintcap(struct printer *pr)
 			pr->p_flags &= ~P_ACCOUNT;
 		} else {
 			pr->p_flags |= P_ACCOUNT;
-#ifdef ABS_PRINT
-			if (pr->p_role != NULL
-			    && pr->p_role != defprinter.p_role) {
-				free(pr->p_role);
-			}
-			a = area;
-			if ((p = pgetstr("ro", &a)) == NULL) {
-				pr->p_role = defprinter.p_role;
-			} else {
-				if ((pr->p_role =
-				     (char *) malloc(strlen(p) + 1)) ==
-				    NULL) {
-					LOG(log_error, logtype_papd,
-					    "malloc: %s", strerror(errno));
-					exit(1);
-				}
-				strcpy(pr->p_role, p);
-			}
-
-			if ((c = pgetnum("si")) < 0) {
-				pr->p_srvid = defprinter.p_srvid;
-			} else {
-				pr->p_srvid = c;
-			}
-#endif				/* ABS_PRINT */
 		}
 
 

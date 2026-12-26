@@ -47,7 +47,6 @@
 #include <sys/param.h>
 #include <sys/socket.h>
 #include <sys/signal.h>
-#include <sys/time.h>
 #include <stdio.h>
 #include <string.h>
 #include <netatalk/at.h>

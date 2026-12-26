@@ -8,7 +8,6 @@
 #ifndef PAPD_COMMENT_H
 #define PAPD_COMMENT_H 1
 
-#include <sys/cdefs.h>
 
 struct papd_comment {
     char		*c_begin;
@@ -59,6 +58,5 @@ void compush ( struct papd_comment * );
 int comswitch ( struct papd_comment *, int (*)() );
 int comcmp ( char *, char *, char *, int );
 struct papd_comment *commatch ( char *, char *, struct papd_comment * );
-char *comtoken ( char *, char *, char *, char * );
 
 #endif /* PAPD_COMMENT_H */

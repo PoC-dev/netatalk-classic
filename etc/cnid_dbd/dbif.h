@@ -53,7 +53,6 @@
 #ifndef CNID_DBD_DBIF_H
 #define CNID_DBD_DBIF_H 1
 
-#include <sys/cdefs.h>
 #include <db.h>
 #include <atalk/adouble.h>
 #include "db_param.h"
@@ -102,10 +101,8 @@ int dbif_close(DBD *dbd);
 int dbif_env_remove(const char *path);
 
 int dbif_get(DBD *, const int, DBT *, DBT *, u_int32_t);
-int dbif_pget(DBD *, const int, DBT *, DBT *, DBT *, u_int32_t);
 int dbif_put(DBD *, const int, DBT *, DBT *, u_int32_t);
 int dbif_del(DBD *, const int, DBT *, u_int32_t);
-int dbif_count(DBD *, const int, u_int32_t *);
 int dbif_search(DBD *dbd, DBT *key, char *resbuf);
 int dbif_copy_rootinfokey(DBD *srcdbd, DBD *destdbd);
 int dbif_txn_begin(DBD *);

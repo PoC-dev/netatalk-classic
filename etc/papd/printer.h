@@ -10,10 +10,6 @@ struct printer {
     char		*p_type;
     char		*p_zone;
     char		*p_u_name;
-#ifdef notdef
-    char		*p_fonts;
-    char		*p_psetdir;
-#endif /* notdef */
     char		*p_ppdfile;
     char		p_status[255];
     char		*p_authprintdir;
@@ -24,11 +20,6 @@ struct printer {
 	    char		*pr_printer;
 	    char		*pr_operator;
 	    char		*pr_spool;
-#ifdef ABS_PRINT
-	    char		*pr_role;
-	    double		pr_balance;
-	    int			pr_srvid;
-#endif /* ABS_PRINT */
 	    int			pr_pagecost;
 	    char		*pr_pagecost_msg;
 	    char		*pr_lock;
@@ -42,11 +33,6 @@ struct printer {
 #define p_printer	p_un.pu_pr.pr_printer
 #define p_operator	p_un.pu_pr.pr_operator
 #define p_spool		p_un.pu_pr.pr_spool
-#ifdef ABS_PRINT
-#define p_role		p_un.pu_pr.pr_role
-#define p_balance	p_un.pu_pr.pr_balance
-#define p_srvid		p_un.pu_pr.pr_srvid
-#endif /* ABS_PRINT */
 #define p_pagecost	p_un.pu_pr.pr_pagecost
 #define p_pagecost_msg	p_un.pu_pr.pr_pagecost_msg
 #define p_lock		p_un.pu_pr.pr_lock

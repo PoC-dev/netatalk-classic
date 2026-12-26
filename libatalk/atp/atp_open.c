@@ -36,7 +36,6 @@
 #include <netatalk/endian.h>
 
 #include <atalk/netddp.h>
-#include <atalk/ddp.h>
 #include <atalk/atp.h>
 
 #include "atp_internals.h"

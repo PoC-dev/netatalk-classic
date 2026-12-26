@@ -13,7 +13,6 @@
 #include <ctype.h>
 
 #include <sys/param.h>
-#include <atalk/logger.h>
 #include <errno.h>
 
 #include <atalk/adouble.h>

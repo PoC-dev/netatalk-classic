@@ -11,7 +11,6 @@
 #ifndef _ATALK_UTIL_H
 #define _ATALK_UTIL_H 1
 
-#include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -65,16 +64,11 @@
 #define ntoh64(x)       (hton64(x))
 #endif /* BYTE_ORDER == BIG_ENDIAN */
 
-#ifdef WITH_SENDFILE
-extern ssize_t sys_sendfile (int __out_fd, int __in_fd, off_t *__offset,size_t __count);
-#endif
-
-extern const int _diacasemap[], _dialowermap[];
+extern const int _diacasemap[];
 
 extern char **getifacelist(void);
 extern void freeifacelist(char **);
 
-#define diatolower(x)     _dialowermap[(unsigned char) (x)]
 #define diatoupper(x)     _diacasemap[(unsigned char) (x)]
 extern int atalk_aton     (char *, struct at_addr *);
 extern void bprint        (char *, int);
@@ -150,7 +144,6 @@ extern int lock_reg(int fd, int cmd, int type, off_t offest, int whence, off_t l
 
 extern int setnonblock(int fd, int cmd);
 extern ssize_t readt(int socket, void *data, const size_t length, int setnonblocking, int timeout);
-extern ssize_t writet(int socket, void *data, const size_t length, int setnonblocking, int timeout);
 
 /* Structures and functions dealing with dynamic pollfd arrays */
 enum fdtype {LISTEN_FD};

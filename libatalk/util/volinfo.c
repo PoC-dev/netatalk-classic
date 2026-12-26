@@ -23,7 +23,6 @@
 #include <sys/types.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <strings.h>
@@ -35,9 +34,6 @@
 #include <atalk/logger.h>
 #include <atalk/volinfo.h>
 #include <atalk/volume.h>
-#ifdef CNID_DB
-#include <atalk/cnid.h>
-#endif				/* CNID_DB */
 
 static const vol_opt_name_t vol_opt_names[] = {
 	{ AFPVOL_A2VOL, "PRODOS" },	/* prodos volume */

@@ -10,10 +10,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef HAVE_STDINT_H
-#include <stdint.h>
-#endif
-
 #ifdef HAVE_GETIFADDRS
 #include <ifaddrs.h>
 #endif
@@ -21,13 +17,7 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
-#include <netinet/in.h>
 #include <net/if.h>
-#include <errno.h>
-
-#ifdef __svr4__
-#include <sys/sockio.h>
-#endif
 
 #include <atalk/util.h>
 

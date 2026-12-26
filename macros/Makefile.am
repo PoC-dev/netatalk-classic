@@ -5,11 +5,9 @@ EXTRA_DIST = \
 	grep-check.m4		\
 	iconv.m4		\
 	largefile-check.m4	\
-	libgcrypt.m4		\
 	pam-check.m4		\
 	perl-check.m4		\
 	ps-check.m4		\
-	quota-check.m4		\
 	snprintf-check.m4	\
 	ssl-check.m4		\
 	summary.m4		\

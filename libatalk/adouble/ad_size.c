@@ -10,7 +10,6 @@
 #include "config.h"
 
 #include <string.h>
-#include <atalk/logger.h>
 #include <atalk/adouble.h>
 
 off_t ad_size(const struct adouble *ad, const u_int32_t eid)
@@ -25,8 +24,5 @@ off_t ad_size(const struct adouble *ad, const u_int32_t eid)
 			return 0;
 		return st.st_size;
 	}
-#if 0
-	return ad_getentrylen(ad, eid);
-#endif
 	return ad->ad_rlen;
 }

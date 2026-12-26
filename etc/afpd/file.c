@@ -389,18 +389,6 @@ int getmetadata(struct vol *vol,
 				ashort = htons(ATTRBIT_INVISIBLE);
 			} else
 				ashort = 0;
-#if 0
-			/* FIXME do we want a visual clue if the file is read only
-			 */
-			struct maccess ma;
-			accessmode(vol, ".", &ma, dir, NULL);
-			if ((ma.ma_user & AR_UWRITE)) {
-				accessmode(vol, upath, &ma, dir, st);
-				if (!(ma.ma_user & AR_UWRITE)) {
-					ashort |= htons(ATTRBIT_NOWRITE);
-				}
-			}
-#endif
 			memcpy(data, &ashort, sizeof(ashort));
 			data += sizeof(ashort);
 			LOG(log_debug, logtype_afpd,
@@ -1225,23 +1213,6 @@ int renamefile(const struct vol *vol, int sdir_fd, char *src, char *dst,
 	}
 
 	return (AFP_OK);
-}
-
-/* ---------------- 
-   convert a Mac long name to an utf8 name,
-*/
-size_t mtoUTF8(const struct vol *vol, const char *src, size_t srclen,
-	       char *dest, size_t destlen)
-{
-	size_t outlen;
-
-	if ((size_t) -1 ==
-	    (outlen =
-	     convert_string(vol->v_maccharset, CH_UTF8_MAC, src, srclen,
-			    dest, destlen))) {
-		return -1;
-	}
-	return outlen;
 }
 
 /* ---------------- */

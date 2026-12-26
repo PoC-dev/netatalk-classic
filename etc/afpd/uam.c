@@ -17,17 +17,10 @@
 #ifdef HAVE_FCNTL_H
 #include <fcntl.h>
 #endif				/* HAVE_FCNTL_H */
-#include <ctype.h>
 #include <atalk/logger.h>
 #include <sys/param.h>
 #include <sys/socket.h>
 #include <sys/time.h>
-#ifdef HAVE_DLFCN_H
-#include <dlfcn.h>
-#endif				/* HAVE_DLFCN_H */
-
-#include <netinet/in.h>
-#include <arpa/inet.h>
 
 #include <netatalk/endian.h>
 #include <atalk/asp.h>
@@ -36,7 +29,6 @@
 #include <atalk/globals.h>
 
 #include "afp_config.h"
-#include "auth.h"
 #include "uam_auth.h"
 
 /* --- server uam functions -- */

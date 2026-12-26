@@ -33,23 +33,13 @@
 #include <sys/types.h>
 #include <sys/param.h>
 #include <sys/stat.h>
-#include <sys/mman.h>
 
 #include <errno.h>
 #include <fcntl.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <sysexits.h>
-#include <unistd.h>
 #include <stdarg.h>
 #include <string.h>
-#include <libgen.h>
-
-#ifdef HAVE_SOLARIS_ACLS
-#include <sys/acl.h>
-#endif  /* HAVE_SOLARIS_ACLS */
-
 
 #include <atalk/util.h>
 #include <atalk/cnid.h>

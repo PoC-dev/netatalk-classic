@@ -37,5 +37,4 @@ extern int getnamefromuuid( const uuidp_t uuidp, char **name, uuidtype_t *type);
 extern void localuuid_from_id(unsigned char *buf, uuidtype_t type, unsigned int id);
 extern const char *uuid_bin2string(unsigned char *uuid);
 extern void uuid_string2bin( const char *uuidstring, uuidp_t uuid);
-extern void uuidcache_dump(void);
 #endif /* AFP_UUID_H */

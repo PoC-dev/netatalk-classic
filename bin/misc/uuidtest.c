@@ -18,7 +18,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#include <stdarg.h>
 
 #ifdef HAVE_LDAP
 #define LDAP_DEPRECATED 1

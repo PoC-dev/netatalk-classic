@@ -36,9 +36,7 @@
 #define WIFEXITED(stat_val) (((stat_val) & 255) == 0)
 #endif				/* ! WIFEXITED */
 
-#include <sys/file.h>
 #include <syslog.h>
-#include <atalk/paths.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -147,11 +145,6 @@ int main(int ac, char **av)
 		case 'y':
 			break;
 
-#ifdef notdef
-		default:
-			syslog(LOG_ERR, "bad option: %c", c);
-			exit(2);
-#endif				/* notdef */
 		}
 	}
 	if (ac - optind > 1) {

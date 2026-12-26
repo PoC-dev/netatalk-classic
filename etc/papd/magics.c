@@ -9,7 +9,6 @@
 
 #include <atalk/logger.h>
 #include <sys/param.h>
-#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -93,17 +92,6 @@ int ps(struct papfile *infile, struct papfile *outfile,
 					compush(comment);
 					continue;	/* top of for (;;) */
 				}
-#if 0
-				infile->pf_state &= ~PF_BOT;
-
-				/* set up spool file */
-				if (lp_open(outfile, sat) < 0) {
-					LOG(log_error, logtype_papd,
-					    "lp_open failed");
-					spoolerror(outfile,
-						   "Ignoring job.");
-				}
-#endif
 			}
 
 			/* write to file */
@@ -179,13 +167,6 @@ int cm_psadobe(struct papfile *in, struct papfile *out,
 		}
 		if (in->pf_state & PF_BOT) {
 			in->pf_state &= ~PF_BOT;
-#if 0
-			if (lp_open(out, sat) < 0) {
-				LOG(log_error, logtype_papd,
-				    "lp_open failed");
-				spoolerror(out, "Ignoring job.");
-			}
-#endif
 		} else {
 			if ((comment =
 			     commatch(start, start + linelength,

@@ -743,17 +743,6 @@ static int ad_header_read(struct adouble *ad, struct stat *hst)
 /* ---------------------------
    SFM structure
 */
-#if 0
-typedef struct {
-	byte afpi_Signature[4];	/* Must be 0x00504641 */
-	byte afpi_Version[4];	/* Must be 0x00010000 */
-	byte afpi_Reserved1[4];
-	byte afpi_BackupTime[4];	/* Backup time for the file/dir */
-	byte finderinfo[32];	/* Finder info */
-	byte afpi_ProDosInfo[6];	/* ProDos Info */
-	byte afpi_Reserved2[6];
-} sfm_info;
-#endif
 
 static int ad_header_sfm_read(struct adouble *ad, struct stat *hst)
 {
@@ -776,20 +765,6 @@ static int ad_header_sfm_read(struct adouble *ad, struct stat *hst)
 	memcpy(&ad->ad_version, buf + 4, sizeof(ad->ad_version));
 
 	/* FIXME in the great Microsoft tradition they aren't in network order */
-#if 0
-	if (ad->ad_magic == SFM_MAGIC && ad->ad_version == AD_VERSION1) {
-		static int warning = 0;
-		if (!warning) {
-			LOG(log_debug, logtype_default,
-			    "notice: fixing up byte-swapped v1 magic/version.");
-			warning++;
-		}
-
-	} else {
-		ad->ad_magic = ntohl(ad->ad_magic);
-		ad->ad_version = ntohl(ad->ad_version);
-	}
-#endif
 	if ((ad->ad_magic != SFM_MAGIC)
 	    || ((ad->ad_version != AD_VERSION1))) {
 		errno = EIO;
@@ -1092,12 +1067,6 @@ int ad_setfuid(const uid_t id)
 {
 	default_uid = id;
 	return 0;
-}
-
-/* ---------------- */
-uid_t ad_getfuid(void)
-{
-	return default_uid;
 }
 
 /* ----------------

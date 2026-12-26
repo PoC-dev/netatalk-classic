@@ -1,7 +1,6 @@
 #ifndef AFPD_STATUS_H
 #define AFPD_STATUS_H 1
 
-#include <sys/cdefs.h>
 #include <atalk/asp.h>
 #include <atalk/globals.h>
 
@@ -33,7 +32,6 @@
 
 /* AFPSTATUS_MACHLEN is the number of characters for the MachineType. */
 #define AFPSTATUS_MACHLEN     16
-
 
 #define PASSWD_NONE     0
 #define PASSWD_SET     (1 << 0)

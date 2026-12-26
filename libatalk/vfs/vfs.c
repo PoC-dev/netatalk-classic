@@ -958,12 +958,6 @@ VFS_MFUNC(chown, VFS_FUNC_ARGS_CHOWN, VFS_FUNC_VARS_CHOWN)
     VFS_MFUNC(deletefile, VFS_FUNC_ARGS_DELETEFILE, VFS_FUNC_VARS_DELETEFILE)
     VFS_MFUNC(renamefile, VFS_FUNC_ARGS_RENAMEFILE, VFS_FUNC_VARS_RENAMEFILE)
     VFS_MFUNC(copyfile, VFS_FUNC_ARGS_COPYFILE, VFS_FUNC_VARS_COPYFILE)
-    VFS_MFUNC(ea_getsize, VFS_FUNC_ARGS_EA_GETSIZE, VFS_FUNC_VARS_EA_GETSIZE)
-    VFS_MFUNC(ea_getcontent, VFS_FUNC_ARGS_EA_GETCONTENT,
-	  VFS_FUNC_VARS_EA_GETCONTENT)
-    VFS_MFUNC(ea_list, VFS_FUNC_ARGS_EA_LIST, VFS_FUNC_VARS_EA_LIST)
-    VFS_MFUNC(ea_set, VFS_FUNC_ARGS_EA_SET, VFS_FUNC_VARS_EA_SET)
-    VFS_MFUNC(ea_remove, VFS_FUNC_ARGS_EA_REMOVE, VFS_FUNC_VARS_EA_REMOVE)
 static int vfs_validupath(VFS_FUNC_ARGS_VALIDUPATH)
 {
 	return vol->vfs_modules[0]->
@@ -985,12 +979,7 @@ static struct vfs_ops vfs_master_funcs = {
 	vfs_setdirowner,
 	vfs_deletefile,
 	vfs_renamefile,
-	vfs_copyfile,
-	vfs_ea_getsize,
-	vfs_ea_getcontent,
-	vfs_ea_list,
-	vfs_ea_set,
-	vfs_ea_remove
+	vfs_copyfile
 };
 
 /* 
@@ -1008,8 +997,7 @@ static struct vfs_ops netatalk_adouble = {
 	/* vfs_setdirowner:   */ RF_setdirowner_adouble,
 	/* vfs_deletefile:    */ RF_deletefile_adouble,
 	/* vfs_renamefile:    */ RF_renamefile_adouble,
-	/* vfs_copyfile:      */ RF_copyfile_adouble,
-	NULL
+	/* vfs_copyfile:      */ RF_copyfile_adouble
 };
 
 static struct vfs_ops netatalk_adouble_osx = {
@@ -1023,8 +1011,7 @@ static struct vfs_ops netatalk_adouble_osx = {
 	/* vfs_setdirowner:   */ RF_setdirowner_osx,
 	/* vfs_deletefile:    */ RF_deletefile_adouble,
 	/* vfs_renamefile:    */ RF_renamefile_osx,
-	/* vfs_copyfile:      */ NULL,
-	NULL
+	/* vfs_copyfile:      */ NULL
 };
 
 /* samba sfm format. ad_path shouldn't be set her */
@@ -1039,8 +1026,7 @@ static struct vfs_ops netatalk_adouble_sfm = {
 	/* vfs_setdirowner:   */ RF_setdirowner_ads,
 	/* vfs_deletefile:    */ RF_deletefile_ads,
 	/* vfs_renamefile:    */ RF_renamefile_ads,
-	/* vfs_copyfile:      */ NULL,
-	NULL
+	/* vfs_copyfile:      */ NULL
 };
 
 /* 
@@ -1062,12 +1048,7 @@ static struct vfs_ops netatalk_ea_adouble = {
 					/* ok */
 	/* vfs_deletefile:    */ ea_deletefile,
 	/* vfs_renamefile:    */ ea_renamefile,
-	/* vfs_copyfile       */ ea_copyfile,
-	/* vfs_getsize        */ get_easize,
-	/* vfs_getcontent     */ get_eacontent,
-	/* vfs_list           */ list_eas,
-	/* vfs_set            */ set_ea,
-	/* vfs_remove         */ remove_ea
+	/* vfs_copyfile       */ ea_copyfile
 };
 
 static struct vfs_ops netatalk_ea_sys = {
@@ -1081,12 +1062,7 @@ static struct vfs_ops netatalk_ea_sys = {
 	/* rf_setdirowner:    */ NULL,
 	/* rf_deletefile:     */ NULL,
 	/* rf_renamefile:     */ NULL,
-	/* vfs_copyfile:      */ sys_ea_copyfile,
-	/* ea_getsize         */ sys_get_easize,
-	/* ea_getcontent      */ sys_get_eacontent,
-	/* ea_list            */ sys_list_eas,
-	/* ea_set             */ sys_set_ea,
-	/* ea_remove          */ sys_remove_ea
+	/* vfs_copyfile:      */ sys_ea_copyfile
 };
 
 /* 

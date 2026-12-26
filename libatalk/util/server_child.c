@@ -18,7 +18,6 @@
 #include <string.h>
 #include <unistd.h>
 #include <signal.h>
-#include <errno.h>
 
 /* POSIX.1 sys/wait.h check */
 #include <sys/types.h>

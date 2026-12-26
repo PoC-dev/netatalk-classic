@@ -50,8 +50,6 @@
 
 #include <atalk/adouble.h>
 #include <atalk/util.h>
-#include <atalk/logger.h>
-#include <atalk/ea.h>
 
 #ifndef ENOATTR
 #define ENOATTR ENODATA
@@ -77,15 +75,6 @@ ssize_t sys_getxattr (const char *path, const char *uname, void *value, size_t s
 
 	return getxattr(path, name, value, size);
 }
-
-ssize_t sys_lgetxattr (const char *path, const char *uname, void *value, size_t size)
-{
-	const char *name = prefix(uname);
-
-	return lgetxattr(path, name, value, size);
-}
-
-
 
 static ssize_t remove_user(ssize_t ret, char *list, size_t size)
 {
@@ -121,36 +110,16 @@ ssize_t sys_listxattr (const char *path, char *list, size_t size)
 
 }
 
-ssize_t sys_llistxattr (const char *path, char *list, size_t size)
-{
-	ssize_t ret;
-
-	ret = llistxattr(path, list, size);
-	return remove_user(ret, list, size);
-}
-
 int sys_removexattr (const char *path, const char *uname)
 {
 	const char *name = prefix(uname);
 	return removexattr(path, name);
 }
 
-int sys_lremovexattr (const char *path, const char *uname)
-{
-	const char *name = prefix(uname);
-	return lremovexattr(path, name);
-}
-
 int sys_setxattr (const char *path, const char *uname, const void *value, size_t size, int flags)
 {
 	const char *name = prefix(uname);
 	return setxattr(path, name, value, size, flags);
-}
-
-int sys_lsetxattr (const char *path, const char *uname, const void *value, size_t size, int flags)
-{
-	const char *name = prefix(uname);
-	return lsetxattr(path, name, value, size, flags);
 }
 
 /**************************************************************************

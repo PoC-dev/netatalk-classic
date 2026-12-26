@@ -170,16 +170,6 @@ int comm_init(struct db_param *dbp, int ctrlfd, int clntfd)
 		fd_table[i].fd = -1;
 	/* from dup2 */
 	control_fd = ctrlfd;
-#if 0
-	int b = 1;
-	/* this one dump core in recvmsg, great */
-	if (setsockopt(control_fd, SOL_SOCKET, SO_PASSCRED, &b, sizeof(b))
-	    < 0) {
-		LOG(log_error, logtype_cnid, "setsockopt SO_PASSCRED %s",
-		    strerror(errno));
-		return -1;
-	}
-#endif
 	/* push the first client fd */
 	fd_table[fds_in_use].fd = clntfd;
 	fds_in_use++;

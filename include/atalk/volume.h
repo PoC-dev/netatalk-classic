@@ -7,7 +7,6 @@
 #define ATALK_VOLUME_H 1
 
 #include <stdint.h>
-#include <sys/cdefs.h>
 #include <sys/types.h>
 // #include <netatalk/endian.h>
 
@@ -89,9 +88,6 @@ struct vol {
     char            *v_forceuid;
     char            *v_forcegid;
 #endif
-#ifdef __svr4__
-    int         v_qfd;
-#endif /*__svr4__*/
 };
 
 #define AFPVOL_OPEN (1<<0)
@@ -134,7 +130,6 @@ struct vol {
 #define AFPVOL_INV_DOTS  (1 << 22)   /* dots files are invisible */
 #define AFPVOL_ACLS      (1 << 24)   /* Volume supports ACLS */
 #define AFPVOL_SEARCHDB  (1 << 25)   /* Use fast CNID db search instead of filesystem */
-#define AFPVOL_NONETIDS  (1 << 26)   /* signal the client it shall do privelege mapping */
 #define AFPVOL_FOLLOWSYM (1 << 27)   /* follow symlinks on the server, default is not to */
 
 /* Extended Attributes vfs indirection  */

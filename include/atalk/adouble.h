@@ -41,8 +41,6 @@
 #define __USE_MISC
 #include <unistd.h>
 
-#include <sys/cdefs.h>
-
 #ifdef HAVE_FCNTL_H
 #include <fcntl.h>
 #endif
@@ -253,11 +251,7 @@ struct adouble {
     struct adouble_fops *ad_ops;
     u_int16_t       ad_open_forks;      /* open forks (by others) */
 
-#ifdef USE_MMAPPED_HEADERS
-    char                *ad_data;
-#else
     char        ad_data[AD_DATASZ_MAX];
-#endif
 };
 
 struct adouble_fops {
@@ -439,11 +433,9 @@ extern int ad_excl_lock     (struct adouble * /*adp*/, const u_int32_t /*eid*/);
 
 /* ad_open.c */
 extern int ad_setfuid     (const uid_t );
-extern uid_t ad_getfuid   (void );
 extern char *ad_dir       (const char *);
 extern char *ad_path      (const char *, int);
 extern char *ad_path_osx  (const char *, int);
-extern char *ad_path_ads  (const char *, int);
 extern char *ad_path_sfm  (const char *, int);
 extern int ad_mode        (const char *, int);
 extern int ad_mkdir       (const char *, int);
@@ -487,25 +479,15 @@ static inline mode_t ad_hf_mode (mode_t mode)
 
 /* ad_ea.c */
 ssize_t sys_getxattr (const char *path, const char *name, void *value, size_t size);
-ssize_t sys_lgetxattr (const char *path, const char *name, void *value, size_t size);
-ssize_t sys_fgetxattr (int filedes, const char *name, void *value, size_t size);
 ssize_t sys_listxattr (const char *path, char *list, size_t size);
-ssize_t sys_llistxattr (const char *path, char *list, size_t size);
-ssize_t sys_flistxattr (int filedes, char *list, size_t size);
 int sys_removexattr (const char *path, const char *name);
-int sys_lremovexattr (const char *path, const char *name);
-int sys_fremovexattr (int filedes, const char *name);
 int sys_setxattr (const char *path, const char *name, const void *value, size_t size, int flags);
-int sys_lsetxattr (const char *path, const char *name, const void *value, size_t size, int flags);
-int sys_fsetxattr (int filedes, const char *name, const void *value, size_t size, int flags);
-int sys_copyxattr (const char *src, const char *dst);
 
 /* ad_read.c/ad_write.c */
 extern int     sys_ftruncate(int fd, off_t length);
 
 extern ssize_t ad_read (struct adouble *, const u_int32_t,
                             const off_t, char *, const size_t);
-extern ssize_t ad_pread (struct ad_fd *, void *, size_t, off_t);
 extern ssize_t ad_write (struct adouble *, const u_int32_t, off_t,
                              const int, const char *, const size_t);
 extern ssize_t adf_pread  (struct ad_fd *, void *, size_t, off_t);
@@ -515,13 +497,6 @@ extern int     ad_rtruncate (struct adouble *, const off_t);
 
 /* ad_size.c */
 extern off_t ad_size (const struct adouble *, const u_int32_t );
-
-/* ad_mmap.c */
-extern void *ad_mmapread (struct adouble *, const u_int32_t,
-                              const off_t, const size_t);
-extern void *ad_mmapwrite (struct adouble *, const u_int32_t,
-                               const off_t, const int, const size_t);
-#define ad_munmap(buf, len)  (munmap((buf), (len)))
 
 /* ad_date.c */
 extern int ad_setdate (struct adouble *, unsigned int, u_int32_t);
@@ -540,12 +515,6 @@ extern u_int32_t ad_getid (struct adouble *, const dev_t, const ino_t, const cni
 extern u_int32_t ad_forcegetid (struct adouble *adp);
 #else
 #define ad_setid(a, b, c)
-#endif
-
-#ifdef WITH_SENDFILE
-extern int ad_readfile_init(const struct adouble *ad, 
-				       const int eid, off_t *off,
-				       const int end);
 #endif
 
 #endif /* _ATALK_ADOUBLE_H */

@@ -8,21 +8,16 @@
 #include "config.h"
 
 #include <string.h>
-#include <signal.h>
 
 #include <sys/types.h>
 #include <sys/param.h>
 #include <sys/socket.h>
-#include <sys/time.h>
 
 #include <netatalk/endian.h>
 #include <netatalk/at.h>
 
 #include <atalk/nbp.h>
-#include <atalk/ddp.h>
 #include <atalk/util.h>
-
-#include <netdb.h>
 
 #include  "nbp_conf.h"
 

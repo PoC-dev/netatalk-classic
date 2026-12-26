@@ -17,13 +17,6 @@
 #include <sys/socket.h>
 #include <atalk/logger.h>
 
-#include <netinet/in.h>
-#include <arpa/inet.h>
-
-#ifdef HAVE_NETDB_H
-#include <netdb.h>
-#endif				/* HAVE_NETDB_H */
-
 #ifdef ADMIN_GRP
 #include <grp.h>
 #include <sys/types.h>
@@ -151,7 +144,6 @@ void afp_options_init(struct afp_options *options)
 	options->loginmesg = "";
 	options->passwdfile = _PATH_AFPDPWFILE;
 	options->tickleval = 30;
-	options->timeout = 4;	/* 4 tickles = 2 minutes */
 	options->server_notif = 1;
 	options->authprintdir = NULL;
 	options->signatureopt = "auto";
@@ -267,12 +259,6 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 			options->tickleval = 30;
 		}
 	}
-	if ((c = getoption(buf, "-timeout"))) {
-		options->timeout = atoi(c);
-		if (options->timeout <= 0) {
-			options->timeout = 4;
-		}
-	}
 
 	if ((c = getoption(buf, "-volnamelen"))) {
 		options->volnamelen = atoi(c);
@@ -299,11 +285,6 @@ int afp_options_parseline(char *buf, struct afp_options *options)
 			c += sizeof("-setuplog");
 		}
 	}
-
-#if defined(__OBSOLETE__)
-	if ((c = getoption(buf, "-unsetuplog")))
-		unsetuplog(c);
-#endif
 
 #ifdef ADMIN_GRP
 	if ((c = getoption(buf, "-admingroup"))) {
@@ -411,30 +392,11 @@ static void show_version(void)
 	puts("Yes");
 
 	printf("         CNID backends:\t");
-#ifdef CNID_BACKEND_CDB
-	printf("cdb ");
-#endif
-#ifdef CNID_BACKEND_DB3
-	printf("db3 ");
-#endif
 #ifdef CNID_BACKEND_DBD
-#ifdef CNID_BACKEND_DBD_TXN
-	printf("dbd-txn ");
-#else
 	printf("dbd ");
-#endif
-#endif
-#ifdef CNID_BACKEND_HASH
-	printf("hash ");
 #endif
 #ifdef CNID_BACKEND_LAST
 	printf("last ");
-#endif
-#ifdef CNID_BACKEND_MTAB
-	printf("mtab ");
-#endif
-#ifdef CNID_BACKEND_TDB
-	printf("tdb ");
 #endif
 	puts("");
 }
@@ -446,9 +408,6 @@ static void show_version(void)
 static void show_version_extended(void)
 {
 	show_version();
-
-	printf("         Quota support:\t");
-	puts("No");
 
 	printf("   Admin group support:\t");
 #ifdef ADMIN_GRP

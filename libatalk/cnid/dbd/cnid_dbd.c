@@ -15,7 +15,6 @@
 #ifdef HAVE_SYS_UIO_H
 #include <sys/uio.h>
 #endif				/* HAVE_SYS_UIO_H */
-#include <strings.h>
 #include <sys/time.h>
 #include <sys/un.h>
 #include <sys/socket.h>
@@ -25,7 +24,6 @@
 #include <net/if.h>
 #include <netinet/tcp.h>
 #include <netinet/in.h>
-#include <arpa/inet.h>
 #include <errno.h>
 #include <netdb.h>
 #include <time.h>

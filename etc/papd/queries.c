@@ -12,7 +12,6 @@
 #include <stdlib.h>
 #include <atalk/logger.h>
 #include <sys/param.h>
-#include <sys/time.h>
 #include <sys/types.h>
 #include <netatalk/at.h>
 #include <atalk/atp.h>
@@ -27,10 +26,7 @@
 
 int cq_default(struct papfile *, struct papfile *);
 int cq_end(struct papfile *, struct papfile *);
-int cq_k4login(struct papfile *, struct papfile *);
-int cq_uameth(struct papfile *, struct papfile *);
 
-int gq_balance(struct papfile *);
 int gq_pagecost(struct papfile *);
 int gq_true(struct papfile *);
 int gq_rbispoolerid(struct papfile *);
@@ -125,9 +121,6 @@ int gq_pagecost(struct papfile *out)
 		append(out, printer->p_pagecost_msg,
 		       strlen(printer->p_pagecost_msg));
 	} else if (printer->p_flags & P_ACCOUNT) {
-#ifdef ABS_PRINT
-		lp_pagecost();
-#endif				/* ABS_PRINT */
 		sprintf(cost, "%d", printer->p_pagecost);
 		append(out, cost, strlen(cost));
 	} else {
@@ -136,21 +129,6 @@ int gq_pagecost(struct papfile *out)
 	append(out, "\n", 1);
 	return (0);
 }
-
-#ifdef ABS_PRINT
-int gq_balance(struct papfile *out)
-{
-	char balance[60];
-
-	if (lp_pagecost() != 0) {
-		return (-1);
-	}
-	sprintf(balance, "$%1.2f\n", printer->p_balance);
-	append(out, balance, strlen(balance));
-	return (0);
-}
-#endif				/* ABS_PRINT */
-
 
 /*
  * Handler for RBISpoolerID
@@ -210,9 +188,6 @@ struct genquery {
 	int (*gq_handler)();
 } genqueries[] = {
 	{ "UMICHCostPerPage", gq_pagecost },
-#ifdef notdef
-	{ "UMICHUserBalance", gq_balance },
-#endif				/* notdef */
 	{ "RBISpoolerID", gq_rbispoolerid },
 	{ "RBIUAMListQuery", gq_rbiuamlist },
 	{ "Product", gq_product },

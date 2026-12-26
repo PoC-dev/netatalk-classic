@@ -18,42 +18,13 @@
 
 #include <config.h>
 
-#ifdef HAVE_SOLARIS_ACLS
-#include <sys/acl.h>
-#endif
-
 #include <atalk/vfs.h>
-
-/*
- * This seems to be the current limit fo HFS+, we arbitrarily force that
- *  which also safes us from buffer overflows
- */
-#define MAX_EA_SIZE 3802
-
-/*
- * At time of writing the 10.5.6 client adds 8 bytes to the
- * length of the EA that we send him 
-*/
-#define MAX_REPLY_EXTRA_BYTES 8
-
-/* 
- * Library user must provide a static buffer of size ATTRNAMEBUFSIZ.
- * It's used when listing EAs as intermediate buffer. For afpd it's
- * defined in extattrs.c.
- */
-#define ATTRNAMEBUFSIZ 4096
 
 enum {
     kXAttrNoFollow = 0x1,
     kXAttrCreate = 0x2,
     kXAttrReplace = 0x4
 };
-
-#if !defined(HAVE_SETXATTR)
-#define XATTR_CREATE  0x1       /* set value, fail if attr already exists */
-#define XATTR_REPLACE 0x2       /* set value, fail if attr does not exist */
-#endif
-
 
 /****************************************************************************************
  * Stuff for our implementation of storing EAs in files in .AppleDouble dirs
@@ -126,12 +97,7 @@ struct ea_ondisk {
 /* VFS inderected funcs ... : */
 
 /* Default adouble EAs */
-extern int get_easize(VFS_FUNC_ARGS_EA_GETSIZE);
-extern int get_eacontent(VFS_FUNC_ARGS_EA_GETCONTENT);
-extern int list_eas(VFS_FUNC_ARGS_EA_LIST);
-extern int set_ea(VFS_FUNC_ARGS_EA_SET);
-extern int remove_ea(VFS_FUNC_ARGS_EA_REMOVE);
-/* ... EA VFS funcs that deal with file/dir cp/mv/rm */
+/* EA VFS funcs that deal with file/dir cp/mv/rm */
 extern int ea_deletefile(VFS_FUNC_ARGS_DELETEFILE);
 extern int ea_renamefile(VFS_FUNC_ARGS_RENAMEFILE);
 extern int ea_copyfile(VFS_FUNC_ARGS_COPYFILE);
@@ -140,11 +106,6 @@ extern int ea_chmod_file(VFS_FUNC_ARGS_SETFILEMODE);
 extern int ea_chmod_dir(VFS_FUNC_ARGS_SETDIRUNIXMODE);
 
 /* native EAs */
-extern int sys_get_easize(VFS_FUNC_ARGS_EA_GETSIZE);
-extern int sys_get_eacontent(VFS_FUNC_ARGS_EA_GETCONTENT);
-extern int sys_list_eas(VFS_FUNC_ARGS_EA_LIST);
-extern int sys_set_ea(VFS_FUNC_ARGS_EA_SET);
-extern int sys_remove_ea(VFS_FUNC_ARGS_EA_REMOVE);
 /* native EA VFSfile/dir cp/mv/rm */
 extern int sys_ea_copyfile(VFS_FUNC_ARGS_COPYFILE);
 

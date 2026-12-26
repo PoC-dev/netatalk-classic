@@ -23,12 +23,9 @@
 
 #include "config.h"
 
-#include <stdio.h>		/* to pick up NULL */
-#include <sys/stat.h>		/* works around a bug */
 #include <atalk/logger.h>
 
 #include <atalk/afp.h>
-#include <atalk/uam.h>
 #include <atalk/globals.h>
 
 /* grab the FP functions */

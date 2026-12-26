@@ -23,7 +23,6 @@
 #include <sys/stat.h>
 #endif				/* HAVE_SYS_STAT_H */
 #include <time.h>
-#include <sys/file.h>
 
 #include <netatalk/endian.h>
 #include <atalk/cnid_dbd_private.h>

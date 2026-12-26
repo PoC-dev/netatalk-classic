@@ -10,10 +10,6 @@
 #include <limits.h>
 #endif /* HAVE_LIMITS_H */
 
-#ifdef HAVE_SYS_CDEFS_H
-#include <sys/cdefs.h>
-#endif /* HAVE_SYS_CDEFS_H */
-
 #include <atalk/globals.h>
 
 struct afp_versions {

@@ -23,15 +23,11 @@
 */
 #include "config.h"
 
-#include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
-#include <sys/stat.h>
 #include <sys/param.h>
-#include <iconv.h>
 #if HAVE_LOCALE_H
 #include <locale.h>
 #endif
@@ -581,114 +577,6 @@ size_t convert_string_allocate(charset_t from, charset_t to,
 
 }
 
-size_t charset_strupper(charset_t ch, const char *src, size_t srclen,
-			char *dest, size_t destlen)
-{
-	size_t size;
-	char *buffer;
-
-	size = convert_string_allocate_internal(ch, CH_UCS2, src, srclen,
-						(char **) &buffer);
-	if (size == (size_t) -1) {
-		SAFE_FREE(buffer);
-		return size;
-	}
-	if (!strupper_w((ucs2_t *) buffer) && (dest == src)) {
-		free(buffer);
-		return srclen;
-	}
-
-	size =
-	    convert_string_internal(CH_UCS2, ch, buffer, size, dest,
-				    destlen);
-	free(buffer);
-	return size;
-}
-
-size_t charset_strlower(charset_t ch, const char *src, size_t srclen,
-			char *dest, size_t destlen)
-{
-	size_t size;
-	char *buffer;
-
-	size = convert_string_allocate_internal(ch, CH_UCS2, src, srclen,
-						(char **) &buffer);
-	if (size == (size_t) -1) {
-		SAFE_FREE(buffer);
-		return size;
-	}
-	if (!strlower_w((ucs2_t *) buffer) && (dest == src)) {
-		free(buffer);
-		return srclen;
-	}
-
-	size =
-	    convert_string_internal(CH_UCS2, ch, buffer, size, dest,
-				    destlen);
-	free(buffer);
-	return size;
-}
-
-
-size_t unix_strupper(const char *src, size_t srclen, char *dest,
-		     size_t destlen)
-{
-	return charset_strupper(CH_UNIX, src, srclen, dest, destlen);
-}
-
-size_t unix_strlower(const char *src, size_t srclen, char *dest,
-		     size_t destlen)
-{
-	return charset_strlower(CH_UNIX, src, srclen, dest, destlen);
-}
-
-size_t utf8_strupper(const char *src, size_t srclen, char *dest,
-		     size_t destlen)
-{
-	return charset_strupper(CH_UTF8, src, srclen, dest, destlen);
-}
-
-size_t utf8_strlower(const char *src, size_t srclen, char *dest,
-		     size_t destlen)
-{
-	return charset_strlower(CH_UTF8, src, srclen, dest, destlen);
-}
-
-/**
- * Copy a string from a charset_t char* src to a UCS2 destination, allocating a buffer
- *
- * @param dest always set at least to NULL
- *
- * @returns The number of bytes occupied by the string in the destination
- *         or -1 in case of error.
- **/
-
-size_t charset_to_ucs2_allocate(charset_t ch, ucs2_t ** dest,
-				const char *src)
-{
-	size_t src_len = strlen(src);
-
-	*dest = NULL;
-	return convert_string_allocate(ch, CH_UCS2, src, src_len,
-				       (char **) dest);
-}
-
-/** -----------------------------------
- * Copy a string from a charset_t char* src to a UTF-8 destination, allocating a buffer
- *
- * @param dest always set at least to NULL
- *
- * @returns The number of bytes occupied by the string in the destination
- **/
-
-size_t charset_to_utf8_allocate(charset_t ch, char **dest, const char *src)
-{
-	size_t src_len = strlen(src);
-
-	*dest = NULL;
-	return convert_string_allocate(ch, CH_UTF8, src, src_len, dest);
-}
-
 /** -----------------------------------
  * Copy a string from a UCS2 src to a unix char * destination, allocating a buffer
  *
@@ -712,121 +600,6 @@ size_t ucs2_to_charset_allocate(charset_t ch, char **dest,
 	*dest = NULL;
 	return convert_string_allocate(CH_UCS2, ch, src, src_len, dest);
 }
-
-/** ---------------------------------
- * Copy a string from a UTF-8 src to a unix char * destination, allocating a buffer
- *
- * @param dest always set at least to NULL
- *
- * @returns The number of bytes occupied by the string in the destination
- **/
-
-size_t utf8_to_charset_allocate(charset_t ch, char **dest, const char *src)
-{
-	size_t src_len = strlen(src);
-	*dest = NULL;
-	return convert_string_allocate(CH_UTF8, ch, src, src_len, dest);
-}
-
-size_t charset_precompose(charset_t ch, char *src, size_t inlen, char *dst,
-			  size_t outlen)
-{
-	char *buffer;
-	ucs2_t u[MAXPATHLEN];
-	size_t len;
-	size_t ilen;
-
-	if ((size_t) (-1) ==
-	    (len =
-	     convert_string_allocate_internal(ch, CH_UCS2, src, inlen,
-					      &buffer)))
-		return len;
-
-	ilen = sizeof(u);
-
-	if ((size_t) -1 ==
-	    (ilen = precompose_w((ucs2_t *) buffer, len, u, &ilen))) {
-		free(buffer);
-		return (size_t) (-1);
-	}
-
-	if ((size_t) (-1) ==
-	    (len =
-	     convert_string_internal(CH_UCS2, ch, (char *) u, ilen, dst,
-				     outlen))) {
-		free(buffer);
-		return (size_t) (-1);
-	}
-
-	free(buffer);
-	return (len);
-}
-
-size_t charset_decompose(charset_t ch, char *src, size_t inlen, char *dst,
-			 size_t outlen)
-{
-	char *buffer;
-	ucs2_t u[MAXPATHLEN];
-	size_t len;
-	size_t ilen;
-
-	if ((size_t) (-1) ==
-	    (len =
-	     convert_string_allocate_internal(ch, CH_UCS2, src, inlen,
-					      &buffer)))
-		return len;
-
-	ilen = sizeof(u);
-
-	if ((size_t) -1 ==
-	    (ilen = decompose_w((ucs2_t *) buffer, len, u, &ilen))) {
-		free(buffer);
-		return (size_t) (-1);
-	}
-
-	if ((size_t) (-1) ==
-	    (len =
-	     convert_string_internal(CH_UCS2, ch, (char *) u, ilen, dst,
-				     outlen))) {
-		free(buffer);
-		return (size_t) (-1);
-	}
-
-	free(buffer);
-	return (len);
-}
-
-size_t utf8_precompose(char *src, size_t inlen, char *dst, size_t outlen)
-{
-	return charset_precompose(CH_UTF8, src, inlen, dst, outlen);
-}
-
-size_t utf8_decompose(char *src, size_t inlen, char *dst, size_t outlen)
-{
-	return charset_decompose(CH_UTF8, src, inlen, dst, outlen);
-}
-
-#if 0
-static char debugbuf[MAXPATHLEN + 1];
-char *debug_out(char *seq, size_t len)
-{
-	size_t i = 0;
-	unsigned char *p;
-	char *q;
-
-	p = (unsigned char *) seq;
-	q = debugbuf;
-
-	for (i = 0; i <= (len - 1); i++) {
-		sprintf(q, "%2.2x.", *p);
-		q += 3;
-		p++;
-	}
-	*q = 0;
-	q = debugbuf;
-	return q;
-}
-#endif
 
 /*
  * Convert from MB to UCS2 charset

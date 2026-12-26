@@ -9,8 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
-#include <string.h>
-#include <unistd.h>
 #include <ctype.h>
 
 #include <atalk/logger.h>
@@ -19,7 +17,6 @@
 #include <atalk/asp.h>
 #include <atalk/nbp.h>
 #include <atalk/afp.h>
-#include <atalk/compat.h>
 #include <atalk/server_child.h>
 
 #ifdef HAVE_LDAP

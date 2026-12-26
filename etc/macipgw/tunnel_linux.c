@@ -28,10 +28,7 @@
 #include <sys/types.h>
 #include <sys/param.h>
 #include <sys/socket.h>
-#include <sys/select.h>
 #include <sys/ioctl.h>
-#include <sys/errno.h>
-#include <netinet/in_systm.h>
 #include <netinet/in.h>
 
 #include <linux/if.h>

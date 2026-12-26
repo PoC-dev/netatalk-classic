@@ -41,110 +41,9 @@ static size_t mangle_extension(const struct vol *vol, const char *uname,
 	return 0;
 }
 
-static char *demangle_checks(const struct vol *vol, char *uname,
-			     char *mfilename, size_t prefix, char *ext)
-{
-	u_int16_t flags;
-	static char buffer[MAXPATHLEN + 2];	/* for convert_charset dest_len parameter +2 */
-	size_t len;
-	size_t mfilenamelen;
-
-	/* We need to check, whether we really need to demangle the filename        */
-	/* i.e. it's not just a file with a valid #HEX in the name ...              */
-	/* but we don't want to miss valid demangle as well.                        */
-	/* check whether file extensions match */
-
-	char buf[MAX_EXT_LENGTH + 2];	/* for convert_charset dest_len parameter +2 */
-	size_t ext_len = mangle_extension(vol, uname, buf, CH_UTF8_MAC);
-
-	if (ext_len) {
-		buf[ext_len] = '\0';
-		if (strcmp(ext, buf))
-			return mfilename;
-	} else {
-		if (*ext)
-			return mfilename;
-	}
-
-	/* First we convert the unix name to our volume maccharset          */
-	/* This assumes, OSX will not send us a mangled name for *any*      */
-	/* other reason than a hint/filename mismatch on the OSX side!! */
-	/* If the filename needed mangling, we'll get the mac filename      */
-	/* till the first unconvertable char, so these have to      match   */
-	/* the mangled name we got ..                                       */
-
-	flags = CONV_IGNORE | CONV_UNESCAPEHEX;
-	if ((size_t) -1 ==
-	    (len =
-	     convert_charset(vol->v_volcharset, vol->v_maccharset, 0,
-			     uname, strlen(uname), buffer, MAXPATHLEN,
-			     &flags))) {
-		return mfilename;
-	}
-	/* If the filename is too long we also needed to mangle */
-	mfilenamelen = strlen(mfilename);
-	if (len >= vol->max_filename || mfilenamelen == MACFILELEN) {
-		flags |= CONV_REQMANGLE;
-		len = prefix;
-	}
-
-	/* Ok, mangling was needed, now we do some further checks    */
-	/* this is still necessary, as we might have a file abcde:xx */
-	/* with id 12, mangled to abcde#12, and a passed filename    */
-	/* abcd#12                                               */
-	/* if we only checked if "prefix" number of characters match */
-	/* we get a false postive in above case                          */
-
-	if ((flags & CONV_REQMANGLE)) {
-		if (len) {
-			/* convert the buffer to UTF8_MAC ... */
-			if ((size_t) -1 ==
-			    (len =
-			     convert_charset(vol->v_maccharset,
-					     CH_UTF8_MAC, 0, buffer, len,
-					     buffer, MAXPATHLEN,
-					     &flags))) {
-				return mfilename;
-			}
-			/* Now compare the two names, they have to match the number of characters in buffer */
-			/* prefix can be longer than len, OSX might send us the first character(s) of a     */
-			/* decomposed char as the *last* character(s) before the #, so our match below will */
-			/* still work, but leaves room for a race ... FIXME                             */
-			if ((prefix >= len || mfilenamelen == MACFILELEN)
-			    && !strncmp(mfilename, buffer, len)) {
-				return uname;
-			}
-		} else {
-			/* We couldn't convert the name to maccharset at all, so we'd expect a name */
-			/* in the "???#ID" form ... */
-			if (!strncmp("???", mfilename, prefix)) {
-				return uname;
-			}
-			/* ..but OSX might send us only the first characters of a decomposed character. */
-			/*  So convert to UTF8_MAC again, now at least the prefix number of           */
-			/* characters have to match ... again a possible race FIXME                   */
-
-			if ((size_t) -1 ==
-			    (len =
-			     convert_charset(vol->v_volcharset,
-					     CH_UTF8_MAC, 0, uname,
-					     strlen(uname), buffer,
-					     MAXPATHLEN, &flags))) {
-				return mfilename;
-			}
-
-			if (!strncmp(mfilename, buffer, prefix)) {
-				return uname;
-			}
-		}
-	}
-	return mfilename;
-}
-
 /* -------------------------------------------------------
 */
-static char *private_demangle(const struct vol *vol, char *mfilename,
-			      cnid_t did, cnid_t * osx)
+char *demangle(const struct vol *vol, char *mfilename, cnid_t did)
 {
 	char *t;
 	char *u_name;
@@ -152,7 +51,6 @@ static char *private_demangle(const struct vol *vol, char *mfilename,
 	static char buffer[12 + MAXPATHLEN + 1];
 	int len = 12 + MAXPATHLEN + 1;
 	struct dir *dir;
-	size_t prefix;
 
 	id = file_id = 0;
 
@@ -160,10 +58,6 @@ static char *private_demangle(const struct vol *vol, char *mfilename,
 	if (t == NULL) {
 		return mfilename;
 	}
-	prefix = t - mfilename;
-	/* FIXME 
-	 * is prefix == 0 a valid mangled filename ?
-	 */
 	/* may be a mangled filename */
 	t++;
 	if (*t == '0') {	/* can't start with a 0 */
@@ -179,9 +73,6 @@ static char *private_demangle(const struct vol *vol, char *mfilename,
 	}
 
 	file_id = id = htonl(id);
-	if (osx) {
-		*osx = id;
-	}
 
 	/* is it a dir?, there's a conflict with pre OSX 'trash #2'  */
 	if ((dir = dirlookup(vol, id))) {
@@ -191,52 +82,23 @@ static char *private_demangle(const struct vol *vol, char *mfilename,
 			 */
 			return mfilename;
 		}
-		if (!osx) {
-			/* it's not from cname so mfilename and dir must be the same */
-			if (strcmp(cfrombstr(dir->d_m_name), mfilename) ==
-			    0) {
-				return cfrombstr(dir->d_u_name);
-			}
-		} else {
-			return demangle_checks(vol,
-					       cfrombstr(dir->d_u_name),
-					       mfilename, prefix, t);
+		/* it's not from cname so mfilename and dir must be the same */
+		if (strcmp(cfrombstr(dir->d_m_name), mfilename) == 0) {
+			return cfrombstr(dir->d_u_name);
 		}
 	} else if (NULL !=
 		   (u_name = cnid_resolve(vol->v_cdb, &id, buffer, len))) {
 		if (id != did) {
 			return mfilename;
 		}
-		if (!osx) {
-			/* convert back to mac name and check it's the same */
-			t = utompath(vol, u_name, file_id,
-				     utf8_encoding());
-			if (!strcmp(t, mfilename)) {
-				return u_name;
-			}
-		} else {
-			return demangle_checks(vol, u_name, mfilename,
-					       prefix, t);
+		/* convert back to mac name and check it's the same */
+		t = utompath(vol, u_name, file_id, utf8_encoding());
+		if (!strcmp(t, mfilename)) {
+			return u_name;
 		}
 	}
 
 	return mfilename;
-}
-
-/* -------------------------------------------------------
-*/
-char *demangle(const struct vol *vol, char *mfilename, cnid_t did)
-{
-	return private_demangle(vol, mfilename, did, NULL);
-}
-
-/* -------------------------------------------------------
- * OS X  
-*/
-char *demangle_osx(const struct vol *vol, char *mfilename, cnid_t did,
-		   cnid_t * fileid)
-{
-	return private_demangle(vol, mfilename, did, fileid);
 }
 
 /* -------------------------------------------------------

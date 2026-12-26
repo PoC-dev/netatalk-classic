@@ -48,7 +48,3 @@ override_dh_installinit:
 
 override_dh_installsystemd:
 	# systemd uses the SysV initscript through its generator
-
-override_dh_clean:
-	# upstream tracks a *.orig file; dh_clean would delete it by default
-	dh_clean -X.orig

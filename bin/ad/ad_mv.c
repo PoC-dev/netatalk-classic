@@ -26,16 +26,10 @@
 #include <unistd.h>
 #include <libgen.h>
 
-#include <atalk/ftw.h>
 #include <atalk/adouble.h>
 #include <atalk/vfs.h>
-#include <atalk/util.h>
-#include <atalk/unix.h>
 #include <atalk/volume.h>
 #include <atalk/volinfo.h>
-#include <atalk/bstrlib.h>
-#include <atalk/bstradd.h>
-#include <atalk/queue.h>
 
 #include "ad.h"
 
@@ -179,7 +173,7 @@ int ad_mv(int argc, char *argv[])
         rval = do_move(argv[0], argv[1]);
         closevol(&svolume);
         closevol(&dvolume);
-        return 1;
+        return rval != 0;
     }
 
     /* It's a directory, move each file into it. */
@@ -195,6 +189,12 @@ int ad_mv(int argc, char *argv[])
     }
 
     for (rval = 0; --argc; ++argv) {
+        if (alarmed) {
+            SLOG("...break");
+            rval = 1;
+            break;
+        }
+
         /*
          * Find the last component of the source pathname.  It
          * may have trailing slashes.
@@ -412,6 +412,11 @@ static int copy(const char *from, const char *to)
     default:
         SLOG("%s cp -R %s %s: terminated with %d (non-zero) status",
              _PATH_AD, from, to, WEXITSTATUS(status));
+        return (1);
+    }
+
+    if (alarmed) {
+        SLOG("interrupted, not removing %s", from);
         return (1);
     }
 

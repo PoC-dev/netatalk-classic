@@ -7,21 +7,13 @@
 
 #include "config.h"
 
-#include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <sys/types.h>
 #include <sys/param.h>
 #include <sys/stat.h>
 #include <netatalk/endian.h>
-#include <atalk/afp.h>
-#include <atalk/compat.h>
 #include <atalk/util.h>
-#include <limits.h>
 #include <string.h>
-#include <ctype.h>
-#include <pwd.h>
-#include <grp.h>
 #include <atalk/logger.h>
 
 #include "uam_auth.h"

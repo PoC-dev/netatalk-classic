@@ -18,7 +18,6 @@
 #include <sys/param.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
-#include <arpa/inet.h>
 #include <inttypes.h>
 #include <time.h>
 
@@ -30,14 +29,7 @@
 #include <atalk/logger.h>
 #include <atalk/vfs.h>
 #include <atalk/bstrlib.h>
-#include <atalk/bstradd.h>
-#include <atalk/ftw.h>
 #include <atalk/globals.h>
-#include <atalk/errchk.h>
-
-#ifdef CNID_DB
-#include <atalk/cnid.h>
-#endif				/* CNID_DB */
 
 #include "directory.h"
 #include "file.h"
@@ -45,8 +37,6 @@
 #include "unix.h"
 #include "mangle.h"
 #include "fork.h"
-#include "hash.h"
-#include "acls.h"
 #include "auth.h"
 
 extern int afprun(int root, char *cmd, int *outfd);
@@ -95,8 +85,6 @@ static void free_extmap(void);
 #endif				/* FORCE_UIDGID */
 
 #define VOLOPT_UMASK         21
-#define VOLOPT_ALLOWED_HOSTS 22
-#define VOLOPT_DENIED_HOSTS  23
 #define VOLOPT_DPERM         24	/* dperm default directories perms */
 #define VOLOPT_FPERM         25	/* fperm default files perms */
 #define VOLOPT_DFLTPERM      26	/* perm */
@@ -127,10 +115,6 @@ static const _special_folder special_folders[] = {
 	{ "Network Trash Folder", 1, 0777, 1 },
 	{ "Temporary Items", 1, 0777, 1 },
 	{ ".AppleDesktop", 1, 0777, 0 },
-#if 0
-	{ "TheFindByContentFolder", 0, 0, 1 },
-	{ "TheVolumeSettingsFolder", 0, 0, 1 },
-#endif
 	{ NULL, 0, 0, 0 }
 };
 
@@ -465,9 +449,6 @@ static void volset(struct vol_option *options, struct vol_option *save,
 			else if (strcasecmp(p, "searchdb") == 0)
 				options[VOLOPT_FLAGS].i_value |=
 				    AFPVOL_SEARCHDB;
-			else if (strcasecmp(p, "nonetids") == 0)
-				options[VOLOPT_FLAGS].i_value |=
-				    AFPVOL_NONETIDS;
 			else if (strcasecmp(p, "noacls") == 0)
 				options[VOLOPT_FLAGS].i_value &=
 				    ~AFPVOL_ACLS;
@@ -529,11 +510,12 @@ static void volset(struct vol_option *options, struct vol_option *save,
 	} else if (optionok(tmp, "postexec:", val)) {
 		setoption(options, save, VOLOPT_POSTEXEC, val);
 
-	} else if (optionok(tmp, "allowed_hosts:", val)) {
-		setoption(options, save, VOLOPT_ALLOWED_HOSTS, val);
-
-	} else if (optionok(tmp, "denied_hosts:", val)) {
-		setoption(options, save, VOLOPT_DENIED_HOSTS, val);
+	} else if (optionok(tmp, "allowed_hosts:", val)
+		   || optionok(tmp, "denied_hosts:", val)) {
+		/* IP access lists, there is no IP address over AppleTalk */
+		LOG(log_warning, logtype_afpd,
+		    "volopt: \"%s\" is not supported and does NOT restrict access, use allow/deny",
+		    tmp);
 
 	} else if (optionok(tmp, "ea:", val)) {
 		if (strcasecmp(val + 1, "ad") == 0)
@@ -1951,29 +1933,6 @@ static int volume_openDB(struct vol *volume)
 	    volume->v_cnidserver ? volume->v_cnidserver : Cnid_srv,
 	    volume->v_cnidport ? volume->v_cnidport : Cnid_port);
 
-#if 0
-/* Found this in branch dir-rewrite, maybe we want to use it sometimes */
-
-	/* Legacy pre 2.1 way of sharing eg CD-ROM */
-	if (strcmp(volume->v_cnidscheme, "last") == 0) {
-		/* "last" is gone. We support it by switching to in-memory "tdb" */
-		volume->v_cnidscheme = strdup("tdb");
-		flags |= CNID_FLAG_MEMORY;
-	}
-
-	/* New way of sharing CD-ROM */
-	if (volume->v_flags & AFPVOL_CDROM) {
-		flags |= CNID_FLAG_MEMORY;
-		if (strcmp(volume->v_cnidscheme, "tdb") != 0) {
-			free(volume->v_cnidscheme);
-			volume->v_cnidscheme = strdup("tdb");
-			LOG(log_info, logtype_afpd,
-			    "Volume %s is ejectable, switching to scheme %s.",
-			    volume->v_path, volume->v_cnidscheme);
-		}
-	}
-#endif
-
 	volume->v_cdb = cnid_open(volume->v_path,
 				  volume->v_umask,
 				  volume->v_cnidscheme,
@@ -2117,7 +2076,7 @@ int afp_openvol(AFPObj * obj, char *ibuf, size_t ibuflen _U_, char *rbuf,
 				   len, volname, sizeof(obj->oldtmp));
 	}
 
-	if (namelen <= 0) {
+	if (namelen == 0 || namelen == (size_t) -1) {
 		return AFPERR_PARAM;
 	}
 
@@ -2451,47 +2410,6 @@ struct extmap *getdefextmap(void)
 	return (Defextmap);
 }
 
-/* --------------------------
-   poll if a volume is changed by other processes.
-   return
-   0 no attention msg sent
-   1 attention msg sent
-   -1 error (socket closed)
-
-   Note: if attention return -1 no packet has been
-   sent because the buffer is full, we don't care
-   either there's no reader or there's a lot of
-   traffic and another pollvoltime will follow
-*/
-int pollvoltime(AFPObj * obj)
-{
-	struct vol *vol;
-	struct timeval tv;
-	struct stat st;
-
-	if (!(afp_version > 21 && obj->options.server_notif))
-		return 0;
-
-	if (gettimeofday(&tv, NULL) < 0)
-		return 0;
-
-	for (vol = Volumes; vol; vol = vol->v_next) {
-		if ((vol->v_flags & AFPVOL_OPEN)
-		    && vol->v_mtime + 30 < tv.tv_sec) {
-			if (!stat(vol->v_path, &st)
-			    && vol->v_mtime != st.st_mtime) {
-				vol->v_mtime = st.st_mtime;
-				if (!obj->attention(obj->handle,
-						    AFPATTN_NOTIFY |
-						    AFPATTN_VOLCHANGED))
-					return -1;
-				return 1;
-			}
-		}
-	}
-	return 0;
-}
-
 /* ------------------------- */
 void setvoltime(AFPObj * obj, struct vol *vol)
 {
@@ -2729,11 +2647,6 @@ static void handle_special_folders(const struct vol *vol)
 			exit(EXITERR_SYS);
 		}
 	}
-}
-
-const struct vol *getvolumes(void)
-{
-	return Volumes;
 }
 
 void unload_volumes_and_extmap(void)

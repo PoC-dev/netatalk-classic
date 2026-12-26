@@ -9,7 +9,6 @@
 
 #include <sys/param.h>
 #include <string.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 #include <netatalk/at.h>
@@ -309,16 +308,6 @@ struct papd_comment headers[] = {
 	{ "%%EndFeature", NULL, ch_endtranslate, 0 },
 	{ "%%BeginPageSetup", NULL, ch_starttranslate, 0 },
 	{ "%%EndPageSetup", NULL, ch_endtranslate, 0 },
-#if 0
-	{ "%%BeginSetup", NULL, ch_translateone, 0 },
-	{ "%%EndSetup", NULL, ch_translateone, 0 },
-	{ "%%BeginProlog", NULL, ch_translateone, 0 },
-	{ "%%EndProlog", NULL, ch_translateone, 0 },
-	{ "%%Page:", NULL, ch_translateone, 0 },
-	{ "%%PageTrailer", NULL, ch_translateone, 0 },
-	{ "%%Trailer", NULL, ch_translateone, 0 },
-	{ "%%EOF", NULL, ch_translateone, 0 },
-#endif
 	{ "%%", NULL, ch_translateone, 0 },
 	{ NULL, NULL, NULL, 0 },
 };

@@ -10,7 +10,6 @@
 /* STDC check */
 #include <string.h>
 
-#include <strings.h>
 #include <errno.h>
 #include <sys/param.h>
 
@@ -23,7 +22,6 @@
 #include <atalk/unix.h>
 #include <atalk/bstrlib.h>
 #include <atalk/bstradd.h>
-#include <atalk/acl.h>
 #include <atalk/globals.h>
 
 #include "directory.h"
@@ -33,8 +31,6 @@
 #include "fork.h"
 #include "file.h"
 #include "filedir.h"
-#include "unix.h"
-
 
 int afp_getfildirparams(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 			char *rbuf, size_t *rbuflen)

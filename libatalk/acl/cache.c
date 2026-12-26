@@ -14,14 +14,11 @@
 
 #include "config.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <errno.h>
 
 #include <atalk/logger.h>
-#include <atalk/afp.h>
 #include <atalk/uuid.h>
 #include "cache.h"
 
@@ -37,63 +34,6 @@ typedef struct cacheduser {
 
 cacheduser_t *namecache[256];	/* indexed by hash of name */
 cacheduser_t *uuidcache[256];	/* indexed by hash of uuid */
-
-/********************************************************
- * helper function
- ********************************************************/
-
-void uuidcache_dump(void)
-{
-	int i;
-	cacheduser_t *entry;
-	char timestr[200];
-	struct tm *tmp = NULL;
-
-	for (i = 0; i < 256; i++) {
-		if ((entry = namecache[i]) != NULL) {
-			do {
-				tmp = localtime(&entry->creationtime);
-				if (tmp == NULL)
-					continue;
-				if (strftime(timestr, 200, "%c", tmp) == 0)
-					continue;
-				LOG(log_debug, logtype_default,
-				    "namecache{%d}: name:%s, uuid:%s, type%s: %s, cached: %s",
-				    i,
-				    entry->name,
-				    uuid_bin2string(entry->uuid),
-				    (entry->type & UUID_ENOENT) ==
-				    UUID_ENOENT ? "[negative]" : "",
-				    uuidtype[entry->
-					     type & UUIDTYPESTR_MASK],
-				    timestr);
-			} while ((entry = entry->next) != NULL);
-		}
-	}
-
-	for (i = 0; i < 256; i++) {
-		if ((entry = uuidcache[i]) != NULL) {
-			do {
-
-				tmp = localtime(&entry->creationtime);
-				if (tmp == NULL)
-					continue;
-				if (strftime(timestr, 200, "%c", tmp) == 0)
-					continue;
-				LOG(log_debug, logtype_default,
-				    "uuidcache{%d}: uuid:%s, name:%s, type%s: %s, cached: %s",
-				    i,
-				    uuid_bin2string(entry->uuid),
-				    entry->name,
-				    (entry->type & UUID_ENOENT) ==
-				    UUID_ENOENT ? "[negative]" : "",
-				    uuidtype[entry->
-					     type & UUIDTYPESTR_MASK],
-				    timestr);
-			} while ((entry = entry->next) != NULL);
-		}
-	}
-}
 
 /* hash string it into unsigned char */
 static unsigned char hashstring(unsigned char *str)

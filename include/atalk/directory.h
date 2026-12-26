@@ -24,7 +24,6 @@
 #ifndef ATALK_DIRECTORY_H
 #define ATALK_DIRECTORY_H 1
 
-#include <sys/cdefs.h>
 #include <sys/types.h>
 #include <netatalk/endian.h>
 #include <dirent.h>
@@ -89,11 +88,6 @@ struct path {
 static inline int path_isadir(struct path *o_path)
 {
     return o_path->d_dir != NULL;
-#if 0
-    return o_path->m_name == '\0' || /* we are in a it */
-           !o_path->st_valid ||      /* in cache but we can't chdir in it */ 
-           (!o_path->st_errno && S_ISDIR(o_path->st.st_mode)); /* not in cache an can't chdir */
-#endif
 }
 
 #endif /* ATALK_DIRECTORY_H */

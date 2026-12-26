@@ -10,15 +10,12 @@
 #include <string.h>
 #include <sys/param.h>
 #include <atalk/logger.h>
-#include <errno.h>
 #include <netatalk/endian.h>
 #include <atalk/cnid_dbd_private.h>
 
 
 #include "dbif.h"
 #include "dbd.h"
-#include "pack.h"
-
 
 /* Return CNID for a given did/name. */
 

@@ -11,19 +11,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* STDC check */
-#include <string.h>
-
 #include <unistd.h>
 #include <fcntl.h>
 #include <ctype.h>
 #include <atalk/logger.h>
 #include <sys/param.h>
-#include <sys/time.h>
 
 #include <netatalk/endian.h>
-#include <atalk/asp.h>
-#include <atalk/afp.h>
 #include <atalk/util.h>
 
 #include "uam_auth.h"

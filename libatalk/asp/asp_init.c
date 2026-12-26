@@ -26,14 +26,11 @@
 #include "config.h"
 
 #include <sys/types.h>
-#include <sys/time.h>
-#include <sys/uio.h>
 #include <sys/socket.h>
 #include <sys/param.h>
 #include <netatalk/at.h>
 #include <atalk/atp.h>
 #include <atalk/asp.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 ASP asp_init(ATP atp)

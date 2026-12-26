@@ -6,14 +6,12 @@
 #include "config.h"
 
 #include <string.h>
-#include <errno.h>
 #include <netatalk/endian.h>
 #include <atalk/logger.h>
 #include <atalk/cnid_dbd_private.h>
 
 #include "dbif.h"
 #include "dbd.h"
-#include "pack.h"
 
 int dbd_search(DBD * dbd, struct cnid_dbd_rqst *rqst,
 	       struct cnid_dbd_rply *rply)

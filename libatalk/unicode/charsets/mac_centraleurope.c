@@ -25,7 +25,6 @@
 */
 
 #include "config.h"
-#include <stdlib.h>
 #include <netatalk/endian.h>
 #include <atalk/unicode.h>
 

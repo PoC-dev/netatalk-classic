@@ -15,7 +15,6 @@
 #include <atalk/logger.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
-#include <sys/time.h>
 #include <net/if.h>
 #include <net/route.h>
 #include <netatalk/endian.h>

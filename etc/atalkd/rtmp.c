@@ -533,21 +533,8 @@ int rtmp_packet(struct atport *ap, struct sockaddr_at *from, char *data, int len
 		return 1;
 	    }
 	} else {
-#ifdef PHASE1NET
-	    /*
-	     * Gatorboxes put a net number in the first tuple, even on
-	     * phase 1 nets.  This is wrong, but since we've got it, we
-	     * might just as well check it.
-	    if ( rt.rt_net != iface->i_rt->rt_firstnet ||
-		    rt.rt_net != iface->i_rt->rt_lastnet ) {
-		LOG(log_info, logtype_atalkd, "rtmp_packet phase 1 interface mismatch" );
-		return 1;
-	    }
-	     */
-#else /* PHASE1NET */
 	    LOG(log_info, logtype_atalkd, "rtmp_packet bad first tuple" );
 	    return 1;
-#endif /* PHASE1NET */
 	}
 
 	/*

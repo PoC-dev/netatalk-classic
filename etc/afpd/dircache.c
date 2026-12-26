@@ -18,8 +18,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
-#include <assert.h>
-#include <time.h>
 
 #include <atalk/util.h>
 #include <atalk/cnid.h>
@@ -111,16 +109,6 @@
 
 static hash_t *dircache;	/* The actual cache */
 static unsigned int dircache_maxsize;	/* cache maximum size */
-
-static struct dircache_stat {
-	unsigned long long lookups;
-	unsigned long long hits;
-	unsigned long long misses;
-	unsigned long long added;
-	unsigned long long removed;
-	unsigned long long expunged;
-	unsigned long long evicted;
-} dircache_stat;
 
 /* FNV 1a */
 static hash_val_t hash_vid_did(const void *key)
@@ -272,7 +260,6 @@ static void dircache_evict(void)
 	}
 
 	AFP_ASSERT(queue_count == dircache->hash_nodecount);
-	dircache_stat.evicted += DIRCACHE_FREE_QUANTUM;
 	LOG(log_debug, logtype_afpd,
 	    "dircache: {finished cache eviction}");
 }
@@ -310,7 +297,6 @@ struct dir *dircache_search_by_did(const struct vol *vol, cnid_t cnid)
 	AFP_ASSERT(vol);
 	AFP_ASSERT(ntohl(cnid) >= CNID_START);
 
-	dircache_stat.lookups++;
 	key.d_vid = vol->v_vid;
 	key.d_did = cnid;
 	if ((hn = hash_lookup(dircache, &key)))
@@ -322,7 +308,6 @@ struct dir *dircache_search_by_did(const struct vol *vol, cnid_t cnid)
 			    "dircache(cnid:%u): {not a directory:\"%s\"}",
 			    ntohl(cnid), cfrombstr(cdir->d_u_name));
 			(void) dir_remove(vol, cdir);	/* (1a) */
-			dircache_stat.expunged++;
 			return NULL;	/* (1b) */
 
 		}
@@ -333,7 +318,6 @@ struct dir *dircache_search_by_did(const struct vol *vol, cnid_t cnid)
 			    "dircache(cnid:%u): {missing:\"%s\"}",
 			    ntohl(cnid), cfrombstr(cdir->d_fullpath));
 			(void) dir_remove(vol, cdir);
-			dircache_stat.expunged++;
 			return NULL;
 		}
 		if ((cdir->dcache_ctime != st.st_ctime)
@@ -342,17 +326,14 @@ struct dir *dircache_search_by_did(const struct vol *vol, cnid_t cnid)
 			    "dircache(cnid:%u): {modified:\"%s\"}",
 			    ntohl(cnid), cfrombstr(cdir->d_u_name));
 			(void) dir_remove(vol, cdir);
-			dircache_stat.expunged++;
 			return NULL;
 		}
 		LOG(log_debug, logtype_afpd,
 		    "dircache(cnid:%u): {cached: path:\"%s\"}",
 		    ntohl(cnid), cfrombstr(cdir->d_fullpath));
-		dircache_stat.hits++;
 	} else {
 		LOG(log_debug, logtype_afpd,
 		    "dircache(cnid:%u): {not in cache}", ntohl(cnid));
-		dircache_stat.misses++;
 	}
 
 	return cdir;
@@ -388,7 +369,6 @@ struct dir *dircache_search_by_name(const struct vol *vol,
 	AFP_ASSERT(len == strlen(name));
 	AFP_ASSERT(len < 256);
 
-	dircache_stat.lookups++;
 	LOG(log_debug, logtype_afpd,
 	    "dircache_search_by_name(did:%u, \"%s\")", ntohl(dir->d_did),
 	    name);
@@ -411,7 +391,6 @@ struct dir *dircache_search_by_name(const struct vol *vol,
 			    ntohl(dir->d_did), name,
 			    cfrombstr(cdir->d_fullpath));
 			(void) dir_remove(vol, cdir);
-			dircache_stat.expunged++;
 			return NULL;
 		}
 
@@ -422,18 +401,15 @@ struct dir *dircache_search_by_name(const struct vol *vol,
 			    "dircache(did:%u,\"%s\"): {modified}",
 			    ntohl(dir->d_did), name);
 			(void) dir_remove(vol, cdir);
-			dircache_stat.expunged++;
 			return NULL;
 		}
 		LOG(log_debug, logtype_afpd,
 		    "dircache(did:%u,\"%s\"): {found in cache}",
 		    ntohl(dir->d_did), name);
-		dircache_stat.hits++;
 	} else {
 		LOG(log_debug, logtype_afpd,
 		    "dircache(did:%u,\"%s\"): {not in cache}",
 		    ntohl(dir->d_did), name);
-		dircache_stat.misses++;
 	}
 
 	return cdir;
@@ -474,7 +450,6 @@ int dircache_add(const struct vol *vol, struct dir *dir)
 	if ((hn = hash_lookup(dircache, &key))) {
 		/* Found an entry with the same CNID, delete it */
 		dir_remove(vol, hnode_get(hn));
-		dircache_stat.expunged++;
 	}
 	key.d_vid = vol->v_vid;
 	key.d_pdid = dir->d_pdid;
@@ -482,7 +457,6 @@ int dircache_add(const struct vol *vol, struct dir *dir)
 	if ((hn = hash_lookup(index_didname, &key))) {
 		/* Found an entry with the same DID/name, delete it */
 		dir_remove(vol, hnode_get(hn));
-		dircache_stat.expunged++;
 	}
 
 	/* Add it to the main dircache */
@@ -505,7 +479,6 @@ int dircache_add(const struct vol *vol, struct dir *dir)
 		queue_count++;
 	}
 
-	dircache_stat.added++;
 	LOG(log_debug, logtype_afpd, "dircache(did:%u,'%s'): {added}",
 	    ntohl(dir->d_did), cfrombstr(dir->d_u_name));
 
@@ -560,7 +533,6 @@ void dircache_remove(const struct vol *vol _U_, struct dir *dir, int flags)
 	LOG(log_debug, logtype_afpd, "dircache(did:%u,\"%s\"): {removed}",
 	    ntohl(dir->d_did), cfrombstr(dir->d_u_name));
 
-	dircache_stat.removed++;
 	AFP_ASSERT(queue_count == index_didname->hash_nodecount
 		   && queue_count == dircache->hash_nodecount);
 }
@@ -623,22 +595,6 @@ int dircache_init(int reqsize)
 	rootParent.d_rights_cache = 0xffffffff;
 
 	return 0;
-}
-
-/*!
- * Log dircache statistics
- */
-void log_dircache_stat(void)
-{
-	LOG(log_info, logtype_afpd, "dircache statistics: "
-	    "entries: %lu, lookups: %llu, hits: %llu, misses: %llu, added: %llu, removed: %llu, expunged: %llu, evicted: %llu",
-	    queue_count,
-	    dircache_stat.lookups,
-	    dircache_stat.hits,
-	    dircache_stat.misses,
-	    dircache_stat.added,
-	    dircache_stat.removed,
-	    dircache_stat.expunged, dircache_stat.evicted);
 }
 
 /*!

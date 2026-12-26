@@ -44,7 +44,6 @@
 #include "config.h"
 
 #include <sys/param.h>
-#include <sys/time.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <ctype.h>
@@ -55,9 +54,6 @@
 #include <netinet/in.h>
 #undef s_net
 
-#ifdef ABS_PRINT
-#include <math.h>
-#endif				/* ABS_PRINT */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -98,7 +94,6 @@ static struct lp {
 	char lp_letter;
 	char *lp_person;
 	char *lp_created_for;	/* Holds the content of the Postscript %%For Comment if available */
-	char *lp_host;
 	char *lp_job;
 	char *lp_spoolfile;
 } lp;
@@ -201,104 +196,6 @@ static void lp_setup_comments(charset_t dest)
 	}
 }
 
-#define is_var(a, b) (strncmp((a), (b), 2) == 0)
-
-#if 0
-/* removed, it's not used and a pain to get it right from a security POV */
-static size_t quote(char *dest, char *src, const size_t bsize, size_t len)
-{
-	size_t used = 0;
-
-	while (len && used < bsize) {
-		switch (*src) {
-		case '$':
-		case '\\':
-		case '"':
-		case '`':
-			if (used + 2 > bsize)
-				return used;
-			*dest = '\\';
-			dest++;
-			used++;
-			break;
-		}
-		*dest = *src;
-		src++;
-		dest++;
-		len--;
-		used++;
-	}
-	return used;
-}
-
-static char *pipexlate(char *src)
-{
-	char *p, *q, *dest;
-	static char destbuf[MAXPATHLEN + 1];
-	size_t destlen = MAXPATHLEN;
-	int len = 0;
-
-	dest = destbuf;
-
-	if (!src)
-		return NULL;
-
-	memset(dest, 0, MAXPATHLEN + 1);
-	if ((p = strchr(src, '%')) == NULL) {	/* nothing to do */
-		strncpy(dest, src, MAXPATHLEN);
-		return destbuf;
-	}
-	/* first part of the path. copy and forward to the next variable. */
-	len = MIN((size_t) (p - src), destlen);
-	if (len > 0) {
-		strncpy(dest, src, len);
-		destlen -= len;
-		dest += len;
-	}
-
-	while (p && destlen > 0) {
-		/* now figure out what the variable is */
-		q = NULL;
-		if (is_var(p, "%U")) {
-			q = lp.lp_person;
-		} else if (is_var(p, "%C") || is_var(p, "%J")) {
-			q = lp.lp_job;
-		} else if (is_var(p, "%F")) {
-			q = lp.lp_created_for;
-		} else if (is_var(p, "%%")) {
-			q = "%";
-		}
-
-		/* copy the stuff over. if we don't understand something that we
-		 * should, just skip it over. */
-		if (q) {
-			len = MIN(strlen(q), destlen);
-			len = quote(dest, q, destlen, len);
-		} else {
-			len = MIN(2, destlen);
-			strncpy(dest, q, len);
-		}
-		dest += len;
-		destlen -= len;
-
-		/* stuff up to next % */
-		src = p + 2;
-		p = strchr(src, '%');
-		len = p ? MIN((size_t) (p - src), destlen) : destlen;
-		if (len > 0) {
-			strncpy(dest, src, len);
-			dest += len;
-			destlen -= len;
-		}
-	}
-	if (!destlen) {
-		/* reach end of buffer, maybe prematurely, give up */
-		return NULL;
-	}
-	return destbuf;
-}
-#endif
-
 void lp_person(char *person)
 {
 	if (lp.lp_person != NULL) {
@@ -310,38 +207,6 @@ void lp_person(char *person)
 		exit(1);
 	}
 	strcpy(lp.lp_person, person);
-}
-
-#ifdef ABS_PRINT
-int lp_pagecost(void)
-{
-	char cost[22];
-	char balance[22];
-	int err;
-
-	if (lp.lp_person == NULL) {
-		return (-1);
-	}
-	err = ABS_canprint(lp.lp_person, printer->p_role, printer->p_srvid,
-			   cost, balance);
-	printer->p_pagecost = floor(atof(cost) * 10000.0);
-	printer->p_balance = atof(balance) + atof(cost);
-	return (err < 0 ? -1 : 0);
-}
-#endif				/* ABS_PRINT */
-
-void lp_host(char *host)
-{
-	if (lp.lp_host != NULL) {
-		free(lp.lp_host);
-	}
-	if ((lp.lp_host = (char *) malloc(strlen(host) + 1)) == NULL) {
-		LOG(log_error, logtype_papd, "malloc: %s",
-		    strerror(errno));
-		exit(1);
-	}
-	strcpy(lp.lp_host, host);
-	LOG(log_debug, logtype_papd, "host: %s", lp.lp_host);
 }
 
 /* Currently lp_job and lp_for will not handle the
@@ -376,10 +241,6 @@ static int lp_init(struct papfile *out, struct sockaddr_at *sat)
 	int fd, n, len;
 	char *cp, buf[BUFSIZ];
 	struct stat st;
-#ifdef ABS_PRINT
-	char cost[22];
-	char balance[22];
-#endif				/* ABS_PRINT */
 
 	if (printer->p_flags & P_AUTH) {
 		authenticated = 0;
@@ -457,17 +318,6 @@ static int lp_init(struct papfile *out, struct sockaddr_at *sat)
 			return (-1);
 		}
 
-#ifdef ABS_PRINT
-		if ((printer->p_flags & P_ACCOUNT)
-		    && printer->p_pagecost > 0
-		    && !ABS_canprint(lp.lp_person, printer->p_role,
-				     printer->p_srvid, cost, balance)) {
-			LOG(log_error, logtype_papd,
-			    "lp_init: no ABS funds");
-			spoolerror(out, "No ABS funds available.");
-			return (-1);
-		}
-#endif				/* ABS_PRINT */
 	}
 
 	if (gethostname(hostname, sizeof(hostname)) < 0) {
@@ -825,7 +675,7 @@ int lp_print(void)
 			    tfname, strerror(errno));
 			return 0;
 		}
-		fprintf(cfile, "H%s\n", hostname);	/* XXX lp_host? */
+		fprintf(cfile, "H%s\n", hostname);
 
 		if (lp.lp_person) {
 			fprintf(cfile, "P%s\n", lp.lp_person);
@@ -841,7 +691,7 @@ int lp_print(void)
 			fprintf(cfile, "TMac Job\n");
 		}
 
-		fprintf(cfile, "C%s\n", hostname);	/* XXX lp_host? */
+		fprintf(cfile, "C%s\n", hostname);
 
 		if (lp.lp_person) {
 			fprintf(cfile, "L%s\n", lp.lp_person);

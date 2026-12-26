@@ -7,7 +7,6 @@
 #define AFPD_GLOBALS_H 1
 
 #include <sys/param.h>
-#include <sys/cdefs.h>
 
 #ifdef ADMIN_GRP
 #include <grp.h>
@@ -57,7 +56,7 @@ struct afp_volume_name {
 };
 
 struct afp_options {
-    int connections, tickleval, timeout, server_notif, flags, dircachesize;
+    int connections, tickleval, server_notif, flags, dircachesize;
     unsigned char passwdbits, passwdminlen, loginmaxfail;
     char hostname[MAXHOSTNAMELEN + 1], *server, *configfile;
     struct at_addr ddpaddr;

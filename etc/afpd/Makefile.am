@@ -18,7 +18,6 @@ afpd_SOURCES = \
 	dircache.c \
 	directory.c \
 	enumerate.c \
-	extattrs.c \
 	file.c \
 	filedir.c \
 	fork.c \
@@ -62,7 +61,7 @@ endif
 
 noinst_HEADERS = auth.h afp_config.h desktop.h directory.h file.h \
 	 filedir.h fork.h icon.h mangle.h misc.h status.h switch.h \
-	 uam_auth.h uid.h unix.h volume.h hash.h acls.h acl_mappings.h extattrs.h \
+	 uam_auth.h uid.h unix.h volume.h hash.h acls.h acl_mappings.h \
 	 dircache.h
 
 hash_SOURCES = hash.c

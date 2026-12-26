@@ -5,25 +5,20 @@
 
 #include "config.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
 #include <string.h>
 #include <errno.h>
-#include <sys/file.h>
 #include <sys/param.h>
 
 #include <atalk/logger.h>
 #include <atalk/afp.h>
-#include <atalk/adouble.h>
 #include <atalk/vfs.h>
 #include <atalk/cnid.h>
 #include <atalk/util.h>
 #include <atalk/bstrlib.h>
-#include <atalk/bstradd.h>
 #include <atalk/globals.h>
 
-#include "desktop.h"
 #include "directory.h"
 #include "dircache.h"
 #include "volume.h"
@@ -104,16 +99,6 @@ char *check_dirent(const struct vol *vol, char *name)
 	if (veto_file(vol->v_veto, name))
 		return NULL;
 
-#if 0
-	char *m_name = NULL;
-
-	if (NULL == (m_name = utompath(vol, name, 0, utf8_encoding())))
-		return NULL;
-
-	/* now check against too big a file */
-	if (strlen(m_name) > vol->max_filename)
-		return NULL;
-#endif
 	return name;
 }
 
@@ -153,7 +138,7 @@ for_each_dirent(const struct vol *vol, char *name, dir_loop fn, void *data)
 
 /* ----------------------------- */
 static int enumerate(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
-		     char *rbuf, size_t *rbuflen, int ext)
+		     char *rbuf, size_t *rbuflen)
 {
 	static struct savedir sd = { 0, 0, 0, NULL, NULL, 0 };
 	struct vol *vol;
@@ -218,33 +203,20 @@ static int enumerate(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 	reqcnt = ntohs(reqcnt);
 	ibuf += sizeof(reqcnt);
 
-	if (ext == 2) {
-		memcpy(&sindex, ibuf, sizeof(sindex));
-		sindex = ntohl(sindex);
-		ibuf += sizeof(sindex);
-	} else {
-		memcpy(&temp16, ibuf, sizeof(temp16));
-		sindex = ntohs(temp16);
-		ibuf += sizeof(temp16);
-	}
+	memcpy(&temp16, ibuf, sizeof(temp16));
+	sindex = ntohs(temp16);
+	ibuf += sizeof(temp16);
 
 	if (!sindex) {
 		*rbuflen = 0;
 		return AFPERR_PARAM;
 	}
 
-	if (ext == 2) {
-		memcpy(&maxsz, ibuf, sizeof(maxsz));
-		maxsz = ntohl(maxsz);
-		ibuf += sizeof(maxsz);
-	} else {
-		memcpy(&temp16, ibuf, sizeof(temp16));
-		maxsz = ntohs(temp16);
-		ibuf += sizeof(temp16);
-	}
+	memcpy(&temp16, ibuf, sizeof(temp16));
+	maxsz = ntohs(temp16);
+	ibuf += sizeof(temp16);
 
-	header = (ext) ? 4 : 2;
-	header *= sizeof(u_char);
+	header = 2 * sizeof(u_char);
 
 	maxsz = min(maxsz, *rbuflen - REPLY_PARAM_MAXLEN);
 	o_path = cname(vol, dir, &ibuf);
@@ -429,23 +401,13 @@ static int enumerate(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 			first = 0;
 
 		sz += esz + header;
-		if (ext) {
-			temp16 = htons(esz + header);
-			memcpy(data, &temp16, sizeof(temp16));
-			data += sizeof(temp16);
-		} else {
-			*data++ = esz + header;
-		}
+		*data++ = esz + header;
 
 		*data++ =
 		    S_ISDIR(s_path.st.
 			    st_mode) ? FILDIRBIT_ISDIR : FILDIRBIT_ISFILE;
-		if (ext) {
-			*data++ = 0;
-		}
 		data += esz;
 		actcnt++;
-		/* FIXME if we rollover 16 bits and it's not FPEnumerateExt2 */
 	}
 
 	if (actcnt == 0) {
@@ -474,19 +436,5 @@ static int enumerate(AFPObj * obj _U_, char *ibuf, size_t ibuflen _U_,
 int afp_enumerate(AFPObj * obj, char *ibuf, size_t ibuflen,
 		  char *rbuf, size_t *rbuflen)
 {
-	return enumerate(obj, ibuf, ibuflen, rbuf, rbuflen, 0);
-}
-
-/* ----------------------------- */
-int afp_enumerate_ext(AFPObj * obj, char *ibuf, size_t ibuflen,
-		      char *rbuf, size_t *rbuflen)
-{
-	return enumerate(obj, ibuf, ibuflen, rbuf, rbuflen, 1);
-}
-
-/* ----------------------------- */
-int afp_enumerate_ext2(AFPObj * obj, char *ibuf, size_t ibuflen,
-		       char *rbuf, size_t *rbuflen)
-{
-	return enumerate(obj, ibuf, ibuflen, rbuf, rbuflen, 2);
+	return enumerate(obj, ibuf, ibuflen, rbuf, rbuflen);
 }

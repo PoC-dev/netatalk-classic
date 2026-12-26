@@ -11,7 +11,6 @@ Netatalk 2001 (c)
 ========================================================================= */
 
 #include <stdio.h>
-#include <limits.h>
 #include <stdarg.h>
 #include <string.h>
 #include <stdlib.h>
@@ -460,10 +459,6 @@ void syslog_setup(int loglevel, enum logtypes logtype, int display_options,
 
 	LOG(log_info, logtype_logger, "Set syslog logging to level: %s",
 	    arr_loglevel_strings[loglevel]);
-}
-
-void log_close(void)
-{
 }
 
 /* This function sets up the processname */

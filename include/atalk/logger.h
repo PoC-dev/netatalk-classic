@@ -185,7 +185,6 @@ void setuplog(const char *logstr);
 void unsetuplog(const char *logstr);
 
 /* finish up and close the logs */
-void log_close(void);
 
 /* This function sets up the ProcessName */
 void set_processname(const char *processname);

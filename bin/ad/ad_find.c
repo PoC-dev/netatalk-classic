@@ -18,8 +18,6 @@
 #include <sys/types.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <stdarg.h>
-#include <limits.h>
 #include <string.h>
 #include <errno.h>
 
@@ -140,6 +138,10 @@ int ad_find(int argc, char **argv)
         char *bufp = resbuf;
         bstring sep = bfromcstr("/");
         while (count--) {
+            if (alarmed) {
+                ret = 1;
+                break;
+            }
             memcpy(&cnid, bufp, sizeof(cnid_t));
             bufp += sizeof(cnid_t);
 

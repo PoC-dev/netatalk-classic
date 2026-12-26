@@ -10,11 +10,9 @@
 
 #include "config.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/param.h>
-#include <sys/stat.h>
 #include <atalk/logger.h>
 #include <errno.h>
 
@@ -22,7 +20,6 @@
 
 #include <atalk/unicode.h>
 #include "precompose.h"
-#include "byteorder.h"
 
 /*******************************************************************
  Convert a string to lower case.
@@ -97,38 +94,6 @@ int strupper_w(ucs2_t * s)
 }
 
 /*******************************************************************
-wide & sp islower()
-determine if a character is lowercase
-********************************************************************/
-/* These functions are not used. */
-
-int islower_w(ucs2_t c)
-{
-	return (c == tolower_w(c));
-}
-
-int islower_sp(u_int32_t c_sp)
-{
-	return (c_sp == tolower_sp(c_sp));
-}
-
-/*******************************************************************
-wide & sp isupper()
-determine if a character is uppercase
-********************************************************************/
-/* These functions are not used. */
-
-int isupper_w(ucs2_t c)
-{
-	return (c == toupper_w(c));
-}
-
-int isupper_sp(u_int32_t c_sp)
-{
-	return (c_sp == toupper_sp(c_sp));
-}
-
-/*******************************************************************
 wide strlen()
  Count the number of characters in a UTF-16 string.
 ********************************************************************/
@@ -141,39 +106,6 @@ size_t strlen_w(const ucs2_t * src)
 	for (len = 0; *src++; len++);
 
 	return len;
-}
-
-/*******************************************************************
-wide strnlen()
- Count up to max number of characters in a UTF-16 string.
-********************************************************************/
-/* NOTE: one surrogate pair is two characters. */
-
-size_t strnlen_w(const ucs2_t * src, size_t max)
-{
-	size_t len;
-
-	for (len = 0; *src++ && (len < max); len++);
-
-	return len;
-}
-
-/*******************************************************************
-wide strchr()
-********************************************************************/
-/* NOTE: hi and lo of surrogate pair are separately processed. */
-
-ucs2_t *strchr_w(const ucs2_t * s, ucs2_t c)
-{
-	while (*s != 0) {
-		if (c == *s)
-			return (ucs2_t *) s;
-		s++;
-	}
-	if (c == *s)
-		return (ucs2_t *) s;
-
-	return NULL;
 }
 
 /*******************************************************************
@@ -205,61 +137,6 @@ ucs2_t *strcasechr_sp(const ucs2_t * s, u_int32_t c_sp)
 		s++;
 	}
 
-	return NULL;
-}
-
-/*******************************************************************
-wide strcmp()
-********************************************************************/
-/* no problem of surrogate pair */
-
-int strcmp_w(const ucs2_t * a, const ucs2_t * b)
-{
-	while (*b && *a == *b) {
-		a++;
-		b++;
-	}
-	return (*a - *b);
-	/* warning: if *a != *b and both are not 0 we retrun a random
-	   greater or lesser than 0 number not realted to which
-	   string is longer */
-}
-
-/*******************************************************************
-wide strncmp()
-********************************************************************/
-/* no problem of surrogate pair */
-
-int strncmp_w(const ucs2_t * a, const ucs2_t * b, size_t len)
-{
-	size_t n = 0;
-	while ((n < len) && *b && *a == *b) {
-		a++;
-		b++;
-		n++;
-	}
-	return (len - n) ? (*a - *b) : 0;
-}
-
-/*******************************************************************
-wide strstr()
-********************************************************************/
-/* no problem of surrogate pair */
-
-ucs2_t *strstr_w(const ucs2_t * s, const ucs2_t * ins)
-{
-	ucs2_t *r;
-	size_t inslen;
-
-	if (!s || !*s || !ins || !*ins)
-		return NULL;
-	inslen = strlen_w(ins);
-	r = (ucs2_t *) s;
-	while ((r = strchr_w(r, *ins))) {
-		if (strncmp_w(r, ins, inslen) == 0)
-			return r;
-		r++;
-	}
 	return NULL;
 }
 
@@ -403,70 +280,6 @@ ucs2_t *strdup_w(const ucs2_t * src)
 {
 	return strndup_w(src, 0);
 }
-
-/*******************************************************************
-copy a string with max len
-********************************************************************/
-/* This function is not used. */
-/* NOTE: not check isolation of surrogate pair */
-
-ucs2_t *strncpy_w(ucs2_t * dest, const ucs2_t * src, const size_t max)
-{
-	size_t len;
-
-	if (!dest || !src)
-		return NULL;
-
-	for (len = 0; (src[len] != 0) && (len < max); len++)
-		dest[len] = src[len];
-	while (len < max)
-		dest[len++] = 0;
-
-	return dest;
-}
-
-
-/*******************************************************************
-append a string of len bytes and add a terminator
-********************************************************************/
-/* These functions are not used. */
-
-/* NOTE: not check isolation of surrogate pair */
-ucs2_t *strncat_w(ucs2_t * dest, const ucs2_t * src, const size_t max)
-{
-	size_t start;
-	size_t len;
-
-	if (!dest || !src)
-		return NULL;
-
-	start = strlen_w(dest);
-	len = strnlen_w(src, max);
-
-	memcpy(&dest[start], src, len * sizeof(ucs2_t));
-	dest[start + len] = 0;
-
-	return dest;
-}
-
-/* no problem of surrogate pair */
-ucs2_t *strcat_w(ucs2_t * dest, const ucs2_t * src)
-{
-	size_t start;
-	size_t len;
-
-	if (!dest || !src)
-		return NULL;
-
-	start = strlen_w(dest);
-	len = strlen_w(src);
-
-	memcpy(&dest[start], src, len * sizeof(ucs2_t));
-	dest[start + len] = 0;
-
-	return dest;
-}
-
 
 /*******************************************************************
 binary search for pre|decomposition
@@ -838,94 +651,4 @@ size_t decompose_w(ucs2_t * name, size_t inplen, ucs2_t * comp,
 
 	*out = 0;
 	return o_len - *outlen;
-}
-
-/*******************************************************************
-length of UTF-8 character and string
-********************************************************************/
-
-size_t utf8_charlen(char *utf8)
-{
-	unsigned char *p;
-
-	p = (unsigned char *) utf8;
-
-	if (*p < 0x80)
-		return (1);
-	else if (*p > 0xC1 && *p < 0xe0 && *(p + 1) > 0x7f
-		 && *(p + 1) < 0xC0)
-		return (2);
-	else if (*p == 0xe0 && *(p + 1) > 0x9f && *(p + 1) < 0xc0
-		 && *(p + 2) > 0x7f && *(p + 2) < 0xc0)
-		return (3);
-	else if (*p > 0xe0 && *p < 0xf0 && *(p + 1) > 0x7f
-		 && *(p + 1) < 0xc0 && *(p + 2) > 0x7f && *(p + 2) < 0xc0)
-		return (3);
-	else if (*p == 0xf0 && *(p + 1) > 0x8f && *(p + 1) < 0xc0
-		 && *(p + 2) > 0x7f && *(p + 2) < 0xc0 && *(p + 3) > 0x7f
-		 && *(p + 3) < 0xc0)
-		return (4);
-	else if (*p > 0xf0 && *p < 0xf4 && *(p + 1) > 0x7f
-		 && *(p + 1) < 0xc0 && *(p + 2) > 0x7f && *(p + 2) < 0xc0
-		 && *(p + 3) > 0x7f && *(p + 3) < 0xc0)
-		return (4);
-	else if (*p == 0xf4 && *(p + 1) > 0x7f && *(p + 1) < 0x90
-		 && *(p + 2) > 0x7f && *(p + 2) < 0xc0 && *(p + 3) > 0x7f
-		 && *(p + 3) < 0xc0)
-		return (4);
-	else
-		return ((size_t) -1);
-}
-
-
-size_t utf8_strlen_validate(char *utf8)
-{
-	size_t len;
-	unsigned char *p;
-
-	p = (unsigned char *) utf8;
-	len = 0;
-
-	/* see http://www.unicode.org/unicode/reports/tr27/ for an explanation */
-
-	while (*p != '\0') {
-		if (*p < 0x80)
-			p++;
-
-		else if (*p > 0xC1 && *p < 0xe0 && *(p + 1) > 0x7f
-			 && *(p + 1) < 0xC0)
-			p += 2;
-
-		else if (*p == 0xe0 && *(p + 1) > 0x9f && *(p + 1) < 0xc0
-			 && *(p + 2) > 0x7f && *(p + 2) < 0xc0)
-			p += 3;
-
-		else if (*p > 0xe0 && *p < 0xf0 && *(p + 1) > 0x7f
-			 && *(p + 1) < 0xc0 && *(p + 2) > 0x7f
-			 && *(p + 2) < 0xc0)
-			p += 3;
-
-		else if (*p == 0xf0 && *(p + 1) > 0x8f && *(p + 1) < 0xc0
-			 && *(p + 2) > 0x7f && *(p + 2) < 0xc0
-			 && *(p + 3) > 0x7f && *(p + 3) < 0xc0)
-			p += 4;
-
-		else if (*p > 0xf0 && *p < 0xf4 && *(p + 1) > 0x7f
-			 && *(p + 1) < 0xc0 && *(p + 2) > 0x7f
-			 && *(p + 2) < 0xc0 && *(p + 3) > 0x7f
-			 && *(p + 3) < 0xc0)
-			p += 4;
-
-		else if (*p == 0xf4 && *(p + 1) > 0x7f && *(p + 1) < 0x90
-			 && *(p + 2) > 0x7f && *(p + 2) < 0xc0
-			 && *(p + 3) > 0x7f && *(p + 3) < 0xc0)
-			p += 4;
-
-		else
-			return ((size_t) -1);
-
-		len++;
-	}
-
-	return (len);
 }

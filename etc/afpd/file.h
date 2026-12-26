@@ -28,7 +28,6 @@
 
 /*#include <sys/stat.h>*/ /* including it here causes some confusion */
 #include <sys/param.h>
-#include <sys/cdefs.h>
 #include <netatalk/endian.h>
 #include <atalk/adouble.h>
 #include <atalk/globals.h>
@@ -124,7 +123,6 @@ extern int getmetadata  (struct vol *vol, u_int16_t bitmap, struct path *path,
 
 extern void *get_finderinfo (const struct vol *, const char *, struct adouble *, void *, int);
 
-extern size_t mtoUTF8   (const struct vol *, const char *, size_t , char *, size_t );
 extern int  copy_path_name (const struct vol *, char *, char *i);
 
 extern uint32_t get_id  (struct vol *,

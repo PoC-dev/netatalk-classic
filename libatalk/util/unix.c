@@ -20,7 +20,6 @@
 #include "config.h"
 
 #include <unistd.h>
-#include <stdint.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,11 +32,8 @@
 
 #include <atalk/adouble.h>
 #include <atalk/ea.h>
-#include <atalk/afp.h>
 #include <atalk/logger.h>
-#include <atalk/vfs.h>
 #include <atalk/util.h>
-#include <atalk/unix.h>
 
 /* close all FDs >= a specified value */
 static void closeall(int fd)
@@ -90,22 +86,6 @@ int daemonize(int nochdir, int noclose)
 	}
 
 	return 0;
-}
-
-static uid_t saved_uid = -1;
-
-void become_root(void)
-{
-	saved_uid = geteuid();
-	if (seteuid(0) != 0)
-		AFP_PANIC("Can't seteuid(0)");
-}
-
-void unbecome_root(void)
-{
-	if (saved_uid == -1 || seteuid(saved_uid) < 0)
-		AFP_PANIC("Can't seteuid back");
-	saved_uid = -1;
 }
 
 /*!

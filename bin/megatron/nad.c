@@ -7,19 +7,15 @@
 #include <sys/types.h>
 #include <sys/param.h>
 #include <sys/stat.h>
-#include <sys/time.h>
-#include <sys/uio.h>
 #include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <dirent.h>
 #ifdef HAVE_FCNTL_H
 #include <fcntl.h>
 #endif /* HAVE_FCNTL_H */
 
 #include <atalk/adouble.h>
-#include <atalk/util.h>
 #include <atalk/volinfo.h>
 #include <netatalk/endian.h>
 #include "megatron.h"
@@ -47,11 +43,7 @@ static char *mtoupathcap(char *mpath)
 	    *u++ = hexdig[ ( *m & 0xf0 ) >> 4 ];
 	    *u++ = hexdig[ *m & 0x0f ];
 	} else {
-#ifdef DOWNCASE
-	    *u++ = ( isupper( *m )) ? tolower( *m ) : *m;
-#else /* DOWNCASE */
 	    *u++ = *m;
-#endif /* DOWNCASE */
 	}
 	i++;
 	m++;
@@ -80,11 +72,7 @@ static char *utompathcap( char *upath)
 	  h |= hextoint(*u);
 	  *m = h;
 	} else {
-#ifdef DOWNCASE
-	  *m = diatolower(*u);
-#else /* DOWNCASE */
 	  *m = *u;
-#endif /* DOWNCASE */
 	}
 	u++;
 	m++;
@@ -158,9 +146,6 @@ static char *mtoupatheuc( char *from)
             } else if( (0xA1 <= p) && (p <= 0xDF) ) {
                 *out++ = 0x8E;	/* halfwidth katakana */
             } else if( p < 0x80 ) {
-#ifdef DOWNCASE
-                p = ( isupper( p )) ? tolower( p ) : p;
-#endif /* DOWNCASE */
             }
             if( ( p == '/') || ( i == 0 && p == '.' ) ) {
                 *out++ = ':';
@@ -202,9 +187,6 @@ static char *utompatheuc( char *from)
         } else if( p == 0x8E ) {		/* halfwidth katakana */
             p = *in++;
         } else if( p < 0x80 ) {
-#ifdef DOWNCASE
-            p = ( isupper( p )) ? tolower( p ) : p;
-#endif /* DOWNCASE */
         }
         if ( p == ':' && *(in) != '\0' && islxdigit( *(in)) &&
                 *(in+1) != '\0' && islxdigit( *(in+1))) {
@@ -246,9 +228,6 @@ static char *mtoupathsjis( char *from)
             } else if( (0xA1 <= p) && (p <= 0xDF) ) {
                 ;	/* halfwidth katakana */
             } else if(p < 0x80 ) {
-#ifdef DOWNCASE
-                p = ( isupper( p )) ? tolower( p ) : p;
-#endif /* DOWNCASE */
 	    }
             if( ( p == '/') || ( i == 0 && p == '.' ) ) {
                 *out++ = ':';
@@ -288,9 +267,6 @@ static char *utompathsjis( char *from)
         } else if( p == 0x8E ) {		/* do nothing */
             ;
         } else if( p < 0x80 ) {
-#ifdef DOWNCASE
-           p = ( isupper( p )) ? tolower( p ) : p;
-#endif /* DOWNCASE */
         }
         if ( p == ':' && *(in) != '\0' && islxdigit( *(in)) &&
                 *(in+1) != '\0' && islxdigit( *(in+1))) {
@@ -317,13 +293,6 @@ static char *utompathiconv(char *upath)
 
     m = mpath;
     outlen = strlen(upath);
-
-#if 0
-    if (vol->v_casefold & AFPVOL_UTOMUPPER)
-        flags |= CONV_TOUPPER;
-    else if (vol->v_casefold & AFPVOL_UTOMLOWER)
-        flags |= CONV_TOLOWER;
-#endif
 
     u = upath;
 
@@ -359,13 +328,6 @@ static char *mtoupathiconv(char *mpath)
         flags |= CONV_ESCAPEHEX;
     if (!(vol.v_flags & AFPVOL_USEDOTS))
         flags |= CONV_ESCAPEDOTS;
-
-#if 0
-    if ((vol->v_casefold & AFPVOL_MTOUUPPER))
-        flags |= CONV_TOUPPER;
-    else if ((vol->v_casefold & AFPVOL_MTOULOWER))
-        flags |= CONV_TOLOWER;
-#endif
 
     m = mpath;
     u = upath;
@@ -498,21 +460,11 @@ int nad_header_read(struct FHeader *fh)
     struct stat		st;
     char 		*p;
 
-#if 0
-    memcpy( nad.macname, ad_entry( &nad.ad, ADEID_NAME ), 
-	    ad_getentrylen( &nad.ad, ADEID_NAME ));
-    nad.macname[ ad_getentrylen( &nad.ad, ADEID_NAME ) ] = '\0';
-    strcpy( fh->name, nad.macname );
-#endif
-
     /* just in case there's nothing in macname */
     if (*fh->name == '\0') {
       if ( NULL == (p = strrchr(nad.adpath[DATA], '/')) )
         p = nad.adpath[DATA];
       else p++;
-#if 0      
-      strcpy(fh->name, utompath(nad.adpath[DATA]));
-#endif      
       strcpy(fh->name, utompath(p));
     }
 

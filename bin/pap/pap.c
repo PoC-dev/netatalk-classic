@@ -22,7 +22,6 @@
 #endif				/* HAVE_FCNTL_H */
 #include <stdio.h>
 #include <string.h>
-#include <string.h>
 #include <stdlib.h>
 
 #define FUCKED
@@ -637,22 +636,6 @@ static int send_file(int fd, ATP atp, int lastfile)
 						       ntohs(netseq)),
 						    fflush(stdout);
 					}
-#ifdef notdef
-					if (netseq != 0) {
-						if (rseq != ntohs(netseq)) {
-							if (debug) {
-								printf
-								    ("| DUP %d\n",
-								     rseq),
-								    fflush
-								    (stdout);
-							}
-							break;
-						}
-						if (rseq++ == 0xffff)
-							rseq = 1;
-					}
-#endif				/* notdef */
 
 					data = 1;
 					port = ssat.sat_port;
@@ -911,13 +894,15 @@ static int send_file(int fd, ATP atp, int lastfile)
 
 #ifdef FUCKED
 			if (waitforprinter) {
-				char st_buf[1024];	/* XXX too big */
+				char st_buf[256];
+				int stlen;
 
+				stlen = status_len(rniov[0].iov_base,
+						   rniov[0].iov_len);
 				memcpy(st_buf,
 				       (char *) rniov[0].iov_base + 9,
-				       ((char *) rniov[0].iov_base)[8]);
-				st_buf[(int) ((char *) rniov[0].iov_base)
-				       [8]] = '\0';
+				       stlen);
+				st_buf[stlen] = '\0';
 				if (strstr(st_buf, "waiting") != NULL) {
 					waitforprinter = 0;
 				}

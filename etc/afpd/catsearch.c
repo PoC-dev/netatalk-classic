@@ -33,11 +33,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
-#include <ctype.h>
 #include <string.h>
 #include <time.h>
-#include <string.h>
-#include <sys/file.h>
 #include <netinet/in.h>
 
 #include <atalk/afp.h>
@@ -55,7 +52,6 @@
 #include "dircache.h"
 #include "file.h"
 #include "volume.h"
-#include "filedir.h"
 #include "fork.h"
 
 
@@ -444,27 +440,17 @@ static int crit_check(struct vol *vol, struct path *path)
 }
 
 /* ------------------------------ */
-static int rslt_add(struct vol *vol, struct path *path, char **buf,
-		    int ext)
+static int rslt_add(struct vol *vol, struct path *path, char **buf)
 {
 
 	char *p = *buf;
 	int ret;
 	size_t tbuf = 0;
-	u_int16_t resultsize;
 	int isdir = S_ISDIR(path->st.st_mode);
 
 	/* Skip resultsize */
-	if (ext) {
-		p += sizeof(resultsize);
-	} else {
-		p++;
-	}
+	p++;
 	*p++ = isdir ? FILDIRBIT_ISDIR : FILDIRBIT_ISFILE;	/* IsDir ? */
-
-	if (ext) {
-		*p++ = 0;	/* Pad */
-	}
 
 	if (isdir) {
 		ret =
@@ -486,20 +472,11 @@ static int rslt_add(struct vol *vol, struct path *path, char **buf,
 		tbuf++;
 	}
 
-	if (ext) {
-		resultsize = htons(tbuf);
-		memcpy(*buf, &resultsize, sizeof(resultsize));
-		*buf += tbuf + 4;
-	} else {
-		**buf = tbuf;
-		*buf += tbuf + 2;
-	}
+	**buf = tbuf;
+	*buf += tbuf + 2;
 
 	return 1;
 }
-
-#define VETO_STR \
-        "./../.AppleDouble/.AppleDB/Network Trash Folder/TheVolumeSettingsFolder/TheFindByContentFolder/.AppleDesktop/.Parent/"
 
 /*!
  * This function performs a filesystem search
@@ -513,14 +490,13 @@ static int rslt_add(struct vol *vol, struct path *path, char **buf,
  * @param rbuf      (w)  output buffer
  * @param nrecs     (w)  number of matches
  * @param rsize     (w)  length of data written to output buffer
- * @param ext       (r)  extended search flag
  */
 #define NUM_ROUNDS 200
 static int catsearch(struct vol *vol,
 		     struct dir *dir,
 		     int rmatches,
 		     uint32_t * pos,
-		     char *rbuf, uint32_t * nrecs, int *rsize, int ext)
+		     char *rbuf, uint32_t * nrecs, int *rsize)
 {
 	static u_int32_t cur_pos;	/* Saved position index (ID) - used to remember "position" across FPCatSearch calls */
 	static DIR *dirpos;	/* UNIX structure describing currently opened directory. */
@@ -679,7 +655,7 @@ static int catsearch(struct vol *vol,
 
 			/* bit 0 means that criteria has been met */
 			if ((ccr & 1)) {
-				r = rslt_add(vol, &path, &rrbuf, ext);
+				r = rslt_add(vol, &path, &rrbuf);
 
 				if (r == 0) {
 					result = AFPERR_MISC;
@@ -740,14 +716,13 @@ static int catsearch(struct vol *vol,
  * @param rbuf      (w)  output buffer
  * @param nrecs     (w)  number of matches
  * @param rsize     (w)  length of data written to output buffer
- * @param ext       (r)  extended search flag
  */
 static int catsearch_db(struct vol *vol,
 			struct dir *dir,
 			const char *uname,
 			int rmatches,
 			uint32_t * pos,
-			char *rbuf, uint32_t * nrecs, int *rsize, int ext)
+			char *rbuf, uint32_t * nrecs, int *rsize)
 {
 	static char resbuf[DBD_MAX_SRCH_RSLTS * sizeof(cnid_t)];
 	static uint32_t cur_pos;
@@ -850,7 +825,7 @@ static int catsearch_db(struct vol *vol,
 			    "catsearch_db: match: %s/%s", getcwdpath(),
 			    path.u_name);
 			/* bit 1 means that criteria has been met */
-			r = rslt_add(vol, &path, &rrbuf, ext);
+			r = rslt_add(vol, &path, &rrbuf);
 			if (r == 0) {
 				result = AFPERR_MISC;
 				goto catsearch_end;
@@ -884,7 +859,7 @@ static int catsearch_db(struct vol *vol,
 
 /* -------------------------- */
 static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
-			 char *rbuf, size_t *rbuflen, int ext)
+			 char *rbuf, size_t *rbuflen)
 {
 	struct vol *vol;
 	u_int16_t vid;
@@ -946,15 +921,10 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 		return AFPERR_BITMAP;
 	}
 
-	if (ext) {
-		memcpy(&spec_len, ibuf, sizeof(spec_len));
-		spec_len = ntohs(spec_len);
-	} else {
-		/* with catsearch only name and parent id are allowed */
-		c1.fbitmap &= (1 << FILPBIT_LNAME) | (1 << FILPBIT_PDID);
-		c1.dbitmap &= (1 << DIRPBIT_LNAME) | (1 << DIRPBIT_PDID);
-		spec_len = *(unsigned char *) ibuf;
-	}
+	/* only name and parent id are allowed */
+	c1.fbitmap &= (1 << FILPBIT_LNAME) | (1 << FILPBIT_PDID);
+	c1.dbitmap &= (1 << DIRPBIT_LNAME) | (1 << DIRPBIT_PDID);
+	spec_len = *(unsigned char *) ibuf;
 
 	/* Parse file specifications */
 	spec1 = (unsigned char *) ibuf;
@@ -1101,13 +1071,12 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 		/* we've got a name and it's a dbd volume, so search CNID database */
 		ret =
 		    catsearch_db(vol, vol->v_root, uname, rmatches,
-				 &catpos[0], rbuf + 24, &nrecs, &rsize,
-				 ext);
+				 &catpos[0], rbuf + 24, &nrecs, &rsize);
 	else
 		/* perform a slow filesystem tree search */
 		ret =
 		    catsearch(vol, vol->v_root, rmatches, &catpos[0],
-			      rbuf + 24, &nrecs, &rsize, ext);
+			      rbuf + 24, &nrecs, &rsize);
 
 	memcpy(rbuf, catpos, sizeof(catpos));
 	rbuf += sizeof(catpos);
@@ -1132,14 +1101,7 @@ static int catsearch_afp(AFPObj * obj _U_, char *ibuf, size_t ibuflen,
 int afp_catsearch(AFPObj * obj, char *ibuf, size_t ibuflen,
 		  char *rbuf, size_t *rbuflen)
 {
-	return catsearch_afp(obj, ibuf, ibuflen, rbuf, rbuflen, 0);
-}
-
-
-int afp_catsearch_ext(AFPObj * obj, char *ibuf, size_t ibuflen,
-		      char *rbuf, size_t *rbuflen)
-{
-	return catsearch_afp(obj, ibuf, ibuflen, rbuf, rbuflen, 1);
+	return catsearch_afp(obj, ibuf, ibuflen, rbuf, rbuflen);
 }
 
 /* FIXME: we need a clean separation between afp stubs and 'real' implementation */

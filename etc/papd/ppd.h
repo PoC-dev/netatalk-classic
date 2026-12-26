@@ -8,7 +8,6 @@
 #ifndef PAPD_PPD_H
 #define PAPD_PPD_H 1
 
-#include <sys/cdefs.h>
 
 struct ppd_font {
     char		*pd_font;

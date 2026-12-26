@@ -6,12 +6,9 @@
 #define PAPD_LP_H 1
 
 #include <sys/socket.h>
-#include <sys/cdefs.h>
 #include "file.h"
 
 void lp_person ( char * );
-int lp_pagecost ( void );
-void lp_host ( char * );
 void lp_job ( char * );
 void lp_for ( char * );
 void lp_origin ( int );

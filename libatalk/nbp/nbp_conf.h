@@ -26,7 +26,6 @@
 #ifndef NBP_CONF_H
 #define NBP_CONF_H 1
 
-#include <sys/cdefs.h>
 #include <atalk/nbp.h>
 
 extern char		nbp_send[ 1024 ];

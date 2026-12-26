@@ -32,7 +32,6 @@
 #include <atalk/globals.h>
 
 #include "switch.h"
-#include "auth.h"
 #include "fork.h"
 #include "dircache.h"
 #include "directory.h"
@@ -468,9 +467,6 @@ void afp_over_asp(AFPObj * obj)
 		}
 
 		if (obj->options.flags & OPTION_DEBUG) {
-#ifdef notdef
-			pdesc(stdout);
-#endif				/* notdef */
 			of_pforkdesc(stdout);
 			fflush(stdout);
 		}
